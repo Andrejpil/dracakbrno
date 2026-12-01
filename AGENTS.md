@@ -6,3 +6,6 @@
 - Battle controls live under components/battle, with shared numeric validation in lib/battle, so presentation stays separate from persisted game rules.
 - Every game-data insert and import explicitly sets the active world, and hero initiative triggers copy the hero world; database defaults must never choose a campaign.
 - Battle initiative lists all combatants in one sorted list; separate monster cards expose statistics without opening the editing detail.
+- Pricing availability uses world-scoped settlement type codes (null means all, an empty array means none) on each product; client and server use the same rule so price previews and exports agree.
+- Products have database-assigned, unique per-world numeric IDs; simplified imports match those IDs and preserve internal codes and other metadata to prevent duplicate products after renaming.
+- Pricing XLSX uses one visible Czech product sheet and a hidden dropdown source of settlement type combinations; no macros are required for selecting multiple types.

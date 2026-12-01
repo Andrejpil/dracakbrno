@@ -43,6 +43,13 @@
       "when": 1793958715611,
       "tag": "0005_battle_undo_snapshot_variable",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796121469568,
+      "tag": "0006_pricing_numeric_ids_and_type_availability",
+      "breakpoints": true
     }
   ]
 }

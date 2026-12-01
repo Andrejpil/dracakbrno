@@ -4,6 +4,18 @@
 - [ ] Upřesnit výběr dostupnosti podle typů sídel.
 - [ ] Zjednodušit export na ID, název produktu, cenu v md a dostupnost; ověřit výstup.
 
+## Deset úkolů — postupně, každý otestovat a oznámit dokončení
+- [ ] 1. Boj na blízko / dálku u bestií podle síly / obratnosti.
+- [ ] 2. Obecné informace: složky, poznámky, hledání, potvrzované a vratné AI propojení.
+- [ ] 3. Zbraně a zbroje, výbava bestií a zobrazení vypočtených hodnot v boji.
+- [ ] 4. Volitelný bonus obratnosti k obraně.
+- [ ] 5. Sdílení bestiáře mezi světy s potvrzováním změn.
+- [ ] 6. XLS export, hledání a řazení bestiáře.
+- [ ] 7. Hromadné procentní navýšení HP za úroveň.
+- [ ] 8. Opravit nahrávání map.
+- [ ] 9. Atributy, dovednosti, schopnosti a kouzla hrdinů.
+- [ ] 10. Dokončit zjednodušení ceníku (rozpracováno); nabídnout uživateli test před dalším úkolem.
+
 ## Vrácení zranění
 - [x] Bezpečně vrátit poslední útok v aktivním světě včetně HP, XP a zabití.
 - [x] Přidat ovládání vrácení do boje a detailu bestie.

@@ -119,22 +119,10 @@ export function itemAvailableAt(
     tagIdx: TagIndex;
   },
 ): AvailabilityAnswer {
-  const ex = ctx.exceptions.find(e => e.item_id === item.id && e.location_id === loc.id);
-  if (ex) return { available: ex.action === 'ALLOW', source: 'Ruční výjimka' };
-
-  const linked = ctx.itemLocations.some(l => l.item_id === item.id && l.location_id === loc.id);
-  switch (item.availability_mode) {
-    case 'EVERYWHERE': return { available: true, source: 'Nastavení položky: dostupné všude' };
-    case 'NOWHERE': return { available: false, source: 'Nastavení položky: nedostupné nikde' };
-    case 'ONLY_SELECTED': return { available: linked, source: 'Nastavení položky: pouze vybraná sídla' };
-    case 'EXCEPT_SELECTED': return { available: !linked, source: 'Nastavení položky: všude kromě vybraných' };
-  }
-
-  const { profile, source } = resolveItemProfile(item, ctx.categories, ctx.profiles);
-  if (!profile) return { available: true, source: 'Výchozí pravidlo (bez profilu): dostupné všude' };
+  if (item.world_id !== loc.world_id) return { available: false, source: 'Jiný svět' };
   return {
-    available: locationMatchesProfile(loc, profile.rules, ctx.tagIdx),
-    source: `Profil „${profile.name}" (${source})`,
+    available: item.availability_type_codes == null || item.availability_type_codes.includes(loc.type_code || loc.type),
+    source: 'Typ sídla',
   };
 }
 

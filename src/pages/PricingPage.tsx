@@ -19,7 +19,7 @@ import { toast } from 'sonner';
 import { ECONOMY_PRESETS, ECONOMY_LABELS, computePrice, formatCopper, effectiveLocationPct } from '@/lib/pricing';
 import {
   slugify, downloadXlsx, downloadZip, downloadCsv, PricingExportData,
-  itemRows, settlementRows, settlementTagRows, exceptionRows, profileRows, profileRuleRows, typeRows,
+  itemRows, typeAvailabilityText,
 } from '@/lib/pricingIO';
 import {
   AVAILABILITY_LABELS, AVAILABILITY_MODES, type AvailabilityMode,
@@ -47,7 +47,7 @@ async function fetchAllRows(table: string, worldId: string, cols = '*') {
   const out: any[] = [];
   const step = 1000;
   for (let from = 0; ; from += step) {
-    const { data, error } = await supabase.from(table as any).select(cols).eq('world_id', worldId).range(from, from + step - 1);
+    const { data, error } = await supabase.from(table as any).select(cols).eq('world_id', worldId).order('id').range(from, from + step - 1);
     if (error) throw error;
     const rows = (data as any[]) || [];
     out.push(...rows);
@@ -86,7 +86,7 @@ export default function PricingPage() {
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [allFiltered, setAllFiltered] = useState(false);
-  const [bulkProfile, setBulkProfile] = useState('');
+  const [bulkTypes, setBulkTypes] = useState<string[]>([]);
   const [bulkCategory, setBulkCategory] = useState('');
   const [bulkExAction, setBulkExAction] = useState<'ALLOW' | 'DENY' | 'REMOVE'>('DENY');
   const [bulkExOpen, setBulkExOpen] = useState(false);
@@ -187,21 +187,12 @@ export default function PricingPage() {
     let q = supabase.from('price_items' as any).select('*', { count: 'exact' }).eq('world_id', worldId);
     if (debouncedSearch.trim()) q = q.or(`name.ilike.%${debouncedSearch.trim()}%,code.ilike.%${debouncedSearch.trim()}%`);
     if (filterCategory !== 'all') q = q.eq('category_id', filterCategory);
-    if (filterMode !== 'all') q = q.eq('availability_mode', filterMode);
+    if (filterMode !== 'all') q = q.or(`availability_type_codes.is.null,availability_type_codes.cs.{${filterMode}}`);
     const { data, count, error } = await q.order('name').range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
     if (error) { toast.error(error.message); setLoading(false); return; }
     const rows = ((data as any) || []) as PriceItem[];
     setItems(rows);
     setTotal(count || 0);
-    if (rows.length) {
-      const ids = rows.map(r => r.id);
-      const [links, exs] = await Promise.all([
-        supabase.from('price_item_locations' as any).select('*').in('item_id', ids),
-        supabase.from('price_item_exceptions' as any).select('*').in('item_id', ids),
-      ]);
-      setItemLocs(((links.data as any) || []) as PriceItemLocation[]);
-      setExceptions(((exs.data as any) || []) as ItemException[]);
-    } else { setItemLocs([]); setExceptions([]); }
     setLoading(false);
   }
 
@@ -330,88 +321,31 @@ export default function PricingPage() {
     setSelectedIds([]); setAllFiltered(false);
     if (activeWorldId) { await loadBase(activeWorldId); await loadItems(activeWorldId); }
   }
-  async function runBulkExceptions(locationIds: string[]) {
-    if (!selCount || !locationIds.length) return;
-    setBulkBusy(true);
-    const { data, error } = await supabase.rpc('price_bulk_item_exceptions' as any, {
-      ...bulkArgs(), _location_ids: locationIds, _action: bulkExAction,
-    } as any);
-    setBulkBusy(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success(`Zpracováno ${data} výjimek.`);
-    setSelectedIds([]); setAllFiltered(false);
-    if (activeWorldId) await loadItems(activeWorldId);
-  }
-
   // ---------- export ----------
   async function collectExport(): Promise<PricingExportData> {
-    const worldId = activeWorldId!;
-    const [all, exs, tagRows2] = await Promise.all([
-      fetchAllRows('price_items', worldId),
-      fetchAllRows('price_item_exceptions', worldId),
-      fetchAllRows('price_settlement_tag_map', worldId),
-    ]);
-    const locCodeById = new Map(locations.map(l => [l.id, l.code || slugify(l.name)]));
-    const catById = new Map(categories.map(c => [c.id, c]));
-    const profById = new Map(profiles.map(p => [p.id, p]));
-    const tagById = new Map(tags.map(t => [t.id, t]));
-
+    const worldId = activeWorldId;
+    if (!worldId) throw new Error('Vyber svět.');
+    const all = await fetchAllRows('price_items', worldId);
     return {
       types: types.map(t => ({ code: t.code, label: t.label, default_modifier_pct: t.default_modifier_pct })),
-      settlements: locations.map(l => ({
-        code: l.code || slugify(l.name),
-        name: l.name,
-        type_code: l.type_code || l.type,
-        type_label: typesByCode[l.type_code || l.type]?.label || l.type_code || l.type,
-        size: l.size, wealth: l.wealth, region: l.region,
-        price_modifier_pct: l.price_modifier_pct,
-        uses_type_default: !!l.uses_type_default,
-        effective_pct: effectiveLocationPct(l, typesByCode),
+      settlements: [], settlementTags: [], exceptions: [], profiles: [],
+      items: (all as PriceItem[]).sort((a, b) => a.product_id - b.product_id).map(it => ({
+        product_id: it.product_id, availability_type_codes: it.availability_type_codes,
+        code: it.code || '', name: it.name, base_price_copper: it.base_price_copper,
+        category: '', subcategory: '', unit: '', availability_mode: 'EVERYWHERE', profile_code: '',
       })),
-      settlementTags: tagRows2
-        .map(r => ({ settlement_code: locCodeById.get(r.location_id) || '', tag: tagById.get(r.tag_id)?.label || '' }))
-        .filter(r => r.settlement_code && r.tag),
-      items: (all as PriceItem[]).map(it => {
-        const cat = it.category_id ? catById.get(it.category_id) : undefined;
-        const parent = cat?.parent_id ? catById.get(cat.parent_id) : undefined;
-        return {
-          code: it.code || slugify(it.name),
-          name: it.name,
-          category: parent ? parent.name : (cat?.name || it.category || ''),
-          subcategory: parent ? (cat?.name || '') : '',
-          unit: it.unit || '',
-          base_price_copper: it.base_price_copper,
-          availability_mode: (it.availability_mode as AvailabilityMode) || 'INHERIT',
-          profile_code: it.availability_profile_id ? (profById.get(it.availability_profile_id)?.code || '') : '',
-        };
-      }),
-      exceptions: (exs as ItemException[])
-        .map(e => ({
-          item_code: (all as PriceItem[]).find(i => i.id === e.item_id)?.code || '',
-          settlement_code: locCodeById.get(e.location_id) || '',
-          action: e.action,
-        }))
-        .filter(e => e.item_code && e.settlement_code),
-      profiles: profiles.map(p => ({ code: p.code, name: p.name, note: p.note || '', rules: p.rules })),
     };
   }
-  async function doExport(kind: 'xlsx' | 'zip' | 'items' | 'settlements' | 'tags' | 'exceptions' | 'profiles') {
+  async function doExport(kind: 'xlsx' | 'zip' | 'items') {
     if (!activeWorldId) return;
     setExportBusy(true);
     try {
       const data = await collectExport();
-      if (kind === 'xlsx') downloadXlsx(data);
+      if (kind === 'xlsx') await downloadXlsx(data);
       else if (kind === 'zip') await downloadZip(data);
-      else if (kind === 'items') downloadCsv(itemRows(data), 'ITEMS.csv');
-      else if (kind === 'settlements') downloadCsv(settlementRows(data), 'SETTLEMENTS.csv');
-      else if (kind === 'tags') downloadCsv(settlementTagRows(data), 'SETTLEMENT_TAGS.csv');
-      else if (kind === 'exceptions') downloadCsv(exceptionRows(data), 'ITEM_EXCEPTIONS.csv');
-      else downloadCsv([...profileRows(data), ...profileRuleRows(data)], 'AVAILABILITY_PROFILES.csv');
-      void typeRows;
-    } catch (e: any) {
-      toast.error(e.message || 'Export selhal');
-    }
-    setExportBusy(false);
+      else downloadCsv(itemRows(data), 'Ceník.csv');
+    } catch (e: any) { toast.error(e.message || 'Export selhal'); }
+    finally { setExportBusy(false); }
   }
 
   if (roleLoading) return <p className="text-muted-foreground">Načítám…</p>;
@@ -434,7 +368,7 @@ export default function PricingPage() {
         <h1 className="text-3xl font-display text-primary">Ceník</h1>
       </div>
       <p className="text-xs text-muted-foreground">
-        1 zl = 10 st = 100 md. Ceny se počítají a ukládají v měděných. Dostupnost řeší profily, tagy sídel a výjimky — nezávisle na cenových modifikátorech.
+        10 md = 1 st · 10 st = 1 zl
       </p>
 
       {/* Economy */}
@@ -477,18 +411,6 @@ export default function PricingPage() {
         </div>
       </Card>
 
-      {/* Availability system */}
-      <Card className="p-4 flex items-center justify-between flex-wrap gap-2">
-        <h2 className="font-display text-lg flex items-center gap-2">
-          <Layers size={18} className="text-primary" />Dostupnost
-          <span className="text-sm text-muted-foreground font-sans">({profiles.length} profilů, {categories.length} kategorií)</span>
-        </h2>
-        <div className="flex gap-2 flex-wrap">
-          <Button size="sm" variant="secondary" onClick={() => setProfilesOpen(true)}><Layers size={14} className="mr-1" />Profily dostupnosti</Button>
-          <Button size="sm" variant="secondary" onClick={() => setCatsOpen(true)}><ListTree size={14} className="mr-1" />Kategorie</Button>
-        </div>
-      </Card>
-
       {/* Items */}
       <Card className="p-4 space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
@@ -504,19 +426,7 @@ export default function PricingPage() {
               <FileArchive size={14} className="mr-1" />CSV (ZIP)
             </Button>
             <Button size="sm" variant="secondary" disabled={exportBusy} onClick={() => doExport('items')}>
-              <Download size={14} className="mr-1" />ITEMS.csv
-            </Button>
-            <Button size="sm" variant="secondary" disabled={exportBusy} onClick={() => doExport('exceptions')}>
-              <Download size={14} className="mr-1" />ITEM_EXCEPTIONS.csv
-            </Button>
-            <Button size="sm" variant="secondary" disabled={exportBusy} onClick={() => doExport('settlements')}>
-              <Download size={14} className="mr-1" />SETTLEMENTS.csv
-            </Button>
-            <Button size="sm" variant="secondary" disabled={exportBusy} onClick={() => doExport('tags')}>
-              <Download size={14} className="mr-1" />SETTLEMENT_TAGS.csv
-            </Button>
-            <Button size="sm" variant="secondary" disabled={exportBusy} onClick={() => doExport('profiles')}>
-              <Download size={14} className="mr-1" />PROFILES.csv
+              <Download size={14} className="mr-1" />Export CSV
             </Button>
             <Button size="sm" variant="secondary" onClick={() => setImportOpen(true)}><Upload size={14} className="mr-1" />Import</Button>
             <Button size="sm" onClick={() => { setEditItem(null); setItemOpen(true); }}><Plus size={14} className="mr-1" />Přidat položku</Button>
@@ -538,8 +448,8 @@ export default function PricingPage() {
           <Select value={filterMode} onValueChange={setFilterMode}>
             <SelectTrigger className="w-52 h-8 text-xs"><SelectValue placeholder="Dostupnost" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Všechny režimy</SelectItem>
-              {AVAILABILITY_MODES.map(m => <SelectItem key={m} value={m}>{AVAILABILITY_LABELS[m]}</SelectItem>)}
+              <SelectItem value="all">Všechny typy sídel</SelectItem>
+              {types.map(t => <SelectItem key={t.code} value={t.code}>{t.label}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={priceLocId} onValueChange={setPriceLocId}>
@@ -570,20 +480,9 @@ export default function PricingPage() {
           <div className="border rounded p-3 space-y-2 bg-muted/40">
             <p className="text-xs font-medium">Hromadné akce pro {selCount} položek</p>
             <div className="flex gap-2 flex-wrap items-center">
-              <Select value={bulkProfile} onValueChange={setBulkProfile}>
-                <SelectTrigger className="w-52 h-8 text-xs"><SelectValue placeholder="Profil dostupnosti" /></SelectTrigger>
-                <SelectContent>{profiles.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
-              </Select>
-              <Button size="sm" disabled={!bulkProfile || bulkBusy}
-                onClick={() => runBulk({ availability_mode: 'PROFILE', availability_profile_id: bulkProfile },
-                  `Nastavit profil u ${selCount} položek?`)}>Nastavit profil</Button>
-              <Button size="sm" variant="secondary" disabled={bulkBusy}
-                onClick={() => runBulk({ availability_mode: 'INHERIT', availability_profile_id: '' },
-                  `Nastavit „zdědit z kategorie" u ${selCount} položek?`)}>Zdědit z kategorie</Button>
-              <Button size="sm" variant="secondary" disabled={bulkBusy}
-                onClick={() => runBulk({ availability_mode: 'EVERYWHERE' }, `Nastavit „dostupné všude" u ${selCount} položek?`)}>Dostupné všude</Button>
-              <Button size="sm" variant="secondary" disabled={bulkBusy}
-                onClick={() => runBulk({ availability_mode: 'NOWHERE' }, `Nastavit „nedostupné nikde" u ${selCount} položek?`)}>Nedostupné nikde</Button>
+              {types.map(t => <label key={t.code} className="flex items-center gap-1 text-xs"><Checkbox checked={bulkTypes.includes(t.code)} onCheckedChange={v => setBulkTypes(prev => v ? [...new Set([...prev, t.code])] : prev.filter(c => c !== t.code))} />{t.label}</label>)}
+              <Button size="sm" disabled={bulkBusy} onClick={() => runBulk({ availability_type_codes: bulkTypes }, `Nastavit vybrané typy sídel u ${selCount} položek?`)}>Nastavit dostupnost</Button>
+              <Button size="sm" variant="secondary" disabled={bulkBusy} onClick={() => runBulk({ availability_type_codes: null }, `Zpřístupnit ${selCount} položek ve všech typech sídel?`)}>Všechny typy sídel</Button>
             </div>
             <div className="flex gap-2 flex-wrap items-center">
               <Select value={bulkCategory} onValueChange={setBulkCategory}>
@@ -595,15 +494,6 @@ export default function PricingPage() {
                   const c = categories.find(x => x.id === bulkCategory);
                   runBulk({ category_id: bulkCategory, category: c?.name || '' }, `Přesunout ${selCount} položek do kategorie „${c?.name}"?`);
                 }}>Změnit kategorii</Button>
-              <Select value={bulkExAction} onValueChange={(v: any) => setBulkExAction(v)}>
-                <SelectTrigger className="w-40 h-8 text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALLOW">Výjimka: Povolit</SelectItem>
-                  <SelectItem value="DENY">Výjimka: Zakázat</SelectItem>
-                  <SelectItem value="REMOVE">Výjimku odebrat</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button size="sm" variant="secondary" disabled={bulkBusy} onClick={() => setBulkExOpen(true)}>Vybrat sídla a použít</Button>
             </div>
           </div>
         )}
@@ -617,10 +507,11 @@ export default function PricingPage() {
                 <thead className="text-xs text-muted-foreground">
                   <tr className="border-b">
                     <th className="w-8"></th>
-                    <th className="text-left py-2">Název</th>
+                    <th className="text-left py-2">ID</th>
+                    <th className="text-left py-2">Název produktu</th>
                     <th className="text-left">Kategorie</th>
                     <th className="text-left">Jednotka</th>
-                    <th className="text-left">Základ / ks</th>
+                    <th className="text-left">Základní cena v md / ks</th>
                     {priceLoc && <th className="text-left">Cena v „{priceLoc.name}"</th>}
                     <th className="text-left">Dostupnost</th>
                     <th></th>
@@ -629,7 +520,6 @@ export default function PricingPage() {
                 <tbody>
                   {items.map(it => {
                     const avail = itemSettlements(it, locations, availCtx);
-                    const res = resolveItemProfile(it, categories, profiles);
                     const cat = categories.find(c => c.id === it.category_id);
                     const here = priceLoc
                       ? {
@@ -650,10 +540,11 @@ export default function PricingPage() {
                               setSelectedIds(prev => v ? Array.from(new Set([...prev, it.id])) : prev.filter(x => x !== it.id));
                             }} />
                         </td>
+                        <td className="py-2">{it.product_id}</td>
                         <td className="py-2 font-medium">{it.name}</td>
                         <td>{cat?.name || it.category}</td>
                         <td>{it.unit}</td>
-                        <td className="whitespace-nowrap">{formatCopper(it.base_price_copper)}</td>
+                        <td className="whitespace-nowrap">{it.base_price_copper} md</td>
                         {here && (
                           <td className="whitespace-nowrap">
                             {here.ok ? (
@@ -663,7 +554,7 @@ export default function PricingPage() {
                                 </TooltipTrigger>
                                 <TooltipContent className="text-xs">
                                   <div>Základ: {formatCopper(here.calc.base)}</div>
-                                  <div>Sídlo: {effectiveLocationPct(priceLoc!, typesByCode)} %</div>
+                                  <div>Sídlo: {effectiveLocationPct(priceLoc, typesByCode)} %</div>
                                   <div>Ekonomika: {econMod} %</div>
                                 </TooltipContent>
                               </Tooltip>
@@ -674,8 +565,7 @@ export default function PricingPage() {
                         )}
                         <td className="text-xs">
                           <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setPricesItem(it)}>
-                            {avail.length} / {locations.length} sídel
-                            {res.profile ? ` · ${res.profile.name}` : ''}
+                            {typeAvailabilityText(it.availability_type_codes, types)}
                           </Button>
                         </td>
 
@@ -737,13 +627,6 @@ export default function PricingPage() {
         onReload={() => loadBase(activeWorldId)}
       />
 
-      <ProfilesDialog
-        open={profilesOpen} onOpenChange={setProfilesOpen}
-        worldId={activeWorldId} profiles={profiles} types={types} tags={tags}
-        locations={locations} tagIdx={tagIdx} usage={profileUsage}
-        onReload={() => loadBase(activeWorldId)}
-      />
-
       <CategoriesDialog
         open={catsOpen} onOpenChange={setCatsOpen}
         worldId={activeWorldId} categories={categories} profiles={profiles}
@@ -771,25 +654,16 @@ export default function PricingPage() {
         onDone={async () => { await loadBase(activeWorldId); await loadItems(activeWorldId); }}
       />
 
-      <SettlementPickerDialog
-        open={bulkExOpen} onOpenChange={setBulkExOpen}
-        title="Sídla pro hromadnou výjimku"
-        locations={locations} types={types} selected={[]}
-        onChange={ids => runBulkExceptions(ids)}
-      />
-
       {/* Prices / availability per item dialog */}
       <Dialog open={!!pricesItem} onOpenChange={o => !o && setPricesItem(null)}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Ceny a dostupnost — {pricesItem?.name}</DialogTitle></DialogHeader>
           {pricesItem && (() => {
-            const res = resolveItemProfile(pricesItem, categories, profiles);
             const avail = itemSettlements(pricesItem, locations, availCtx);
             return (
               <>
                 <p className="text-xs text-muted-foreground">
-                  Režim: {AVAILABILITY_LABELS[pricesItem.availability_mode] || pricesItem.availability_mode}
-                  {res.profile ? ` · Profil „${res.profile.name}" (${res.source})` : ''}
+                  {typeAvailabilityText(pricesItem.availability_type_codes, types)}
                   {' · '}{avail.length} / {locations.length} sídel
                 </p>
                 <div className="flex flex-wrap gap-1">

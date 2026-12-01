@@ -40,6 +40,7 @@ export interface ExportSettlement {
   price_modifier_pct: number; uses_type_default: boolean; effective_pct: number;
 }
 export interface ExportItem {
+  product_id?: number; availability_type_codes?: string[] | null;
   code: string; name: string; category: string; subcategory: string; unit: string;
   base_price_copper: number; availability_mode: AvailabilityMode; profile_code: string;
 }
@@ -89,13 +90,20 @@ export function slugify(txt: string): string {
 
 // ---------------- row builders ----------------
 
+export function typeAvailabilityText(codes: string[] | null | undefined, types: ExportType[]): string {
+  if (codes == null) return 'Všechny typy sídel';
+  if (!codes.length) return 'Nedostupné';
+  const labels = new Map(types.map(t => [t.code, t.label]));
+  return codes.map(c => labels.get(c) || c).join('; ');
+}
+
 export function itemRows(d: PricingExportData) {
-  return d.items.map(i => ({
-    item_code: i.code, name: i.name, category: i.category, subcategory: i.subcategory,
-    unit: i.unit, base_price: copperToText(i.base_price_copper),
-    base_price_copper: i.base_price_copper,
-    availability_mode: i.availability_mode, availability_profile: i.profile_code,
-  }));
+  return d.items.map(i => {
+    if (!Number.isInteger(i.product_id) || Number(i.product_id) < 1 || Number(i.product_id) > 999999)
+      throw new Error('ID produktu musí být v rozsahu 1–999999.');
+    return { ID: i.product_id, 'Název produktu': i.name, 'Základní cena v md': i.base_price_copper,
+      Dostupnost: typeAvailabilityText(i.availability_type_codes, d.types) };
+  });
 }
 export function exceptionRows(d: PricingExportData) {
   return d.exceptions.map(e => ({ item_code: e.item_code, settlement_code: e.settlement_code, action: e.action }));
@@ -140,19 +148,39 @@ function download(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-export function downloadXlsx(data: PricingExportData, filename = 'cenik.xlsx') {
+const xmlEscape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+export async function buildPricingWorkbook(data: PricingExportData): Promise<ArrayBuffer> {
   const wb = XLSX.utils.book_new();
-  const add = (name: string, rows: Record<string, any>[]) =>
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{}]), name);
-  add(SHEET_ITEMS, itemRows(data));
-  add(SHEET_EXCEPTIONS, exceptionRows(data));
-  add(SHEET_SETTLEMENTS, settlementRows(data));
-  add(SHEET_SETTLEMENT_TAGS, settlementTagRows(data));
-  add(SHEET_PROFILES, profileRows(data));
-  add(SHEET_PROFILE_RULES, profileRuleRows(data));
-  add(SHEET_TYPES, typeRows(data));
-  const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-  download(new Blob([out], { type: 'application/octet-stream' }), filename);
+  const rows = itemRows(data);
+  const sheet = XLSX.utils.json_to_sheet(rows, { header: ['ID', 'Název produktu', 'Základní cena v md', 'Dostupnost'] });
+  sheet['!cols'] = [{ wch: 10 }, { wch: 42 }, { wch: 24 }, { wch: 60 }];
+  sheet['!autofilter'] = { ref: `A1:D${Math.max(1, rows.length + 1)}` };
+  XLSX.utils.book_append_sheet(wb, sheet, 'Ceník');
+  const options = new Set(['Všechny typy sídel', 'Nedostupné', ...data.types.map(t => t.label), ...rows.map(r => r.Dostupnost)]);
+  // Excel has no native multi-select: offer type combinations as single list values, without macros.
+  if (data.types.length <= 10) {
+    for (let mask = 1; mask < 2 ** data.types.length; mask++)
+      options.add(data.types.filter((_, n) => mask & (1 << n)).map(t => t.label).join('; '));
+  }
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([...options].map(v => [v])), 'Výběr dostupnosti');
+  wb.Workbook = { Sheets: [{ name: 'Ceník', Hidden: 0 }, { name: 'Výběr dostupnosti', Hidden: 1 }],
+    Names: [{ Name: 'DostupnostTypy', Ref: `'Výběr dostupnosti'!$A$1:$A$${options.size}` }] };
+  const zip = await JSZip.loadAsync(XLSX.write(wb, { bookType: 'xlsx', type: 'array' }));
+  const path = 'xl/worksheets/sheet1.xml';
+  const entry = zip.file(path);
+  if (!entry) throw new Error('Nepodařilo se vytvořit list ceníku.');
+  let xml = await entry.async('string');
+  const end = Math.min(1000000, Math.max(1001, rows.length + 101));
+  const validations = `<dataValidations count="3"><dataValidation type="whole" operator="between" allowBlank="0" showErrorMessage="1" errorTitle="Neplatné ID" error="ID musí být 1–999999" sqref="A2:A${end}"><formula1>1</formula1><formula2>999999</formula2></dataValidation><dataValidation type="whole" operator="greaterThanOrEqual" allowBlank="0" showErrorMessage="1" error="Cena musí být celé nezáporné číslo v md" sqref="C2:C${end}"><formula1>0</formula1></dataValidation><dataValidation type="list" allowBlank="0" showErrorMessage="0" showInputMessage="1" promptTitle="Typy sídel" prompt="${xmlEscape('Vyber typ nebo kombinaci; více typů lze oddělit středníkem.')}" sqref="D2:D${end}"><formula1>DostupnostTypy</formula1></dataValidation></dataValidations>`;
+  xml = xml.replace('</worksheet>', validations + '</worksheet>');
+  zip.file(path, xml);
+  return zip.generateAsync({ type: 'arraybuffer' });
+}
+
+export async function downloadXlsx(data: PricingExportData, filename = 'cenik.xlsx') {
+  const out = await buildPricingWorkbook(data);
+  download(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), filename);
 }
 
 export function rowsToCsv(rows: Record<string, any>[]): string {
@@ -171,13 +199,7 @@ export function downloadCsv(rows: Record<string, any>[], filename: string) {
 
 export async function downloadZip(data: PricingExportData, filename = 'cenik-csv.zip') {
   const zip = new JSZip();
-  zip.file('ITEMS.csv', rowsToCsv(itemRows(data)));
-  zip.file('ITEM_EXCEPTIONS.csv', rowsToCsv(exceptionRows(data)));
-  zip.file('SETTLEMENTS.csv', rowsToCsv(settlementRows(data)));
-  zip.file('SETTLEMENT_TAGS.csv', rowsToCsv(settlementTagRows(data)));
-  zip.file('AVAILABILITY_PROFILES.csv', rowsToCsv(profileRows(data)));
-  zip.file('PROFILE_RULES.csv', rowsToCsv(profileRuleRows(data)));
-  zip.file('SETTLEMENT_TYPES.csv', rowsToCsv(typeRows(data)));
+  zip.file('Ceník.csv', rowsToCsv(itemRows(data)));
   download(await zip.generateAsync({ type: 'blob' }), filename);
 }
 
@@ -200,7 +222,7 @@ const emptySheets = (): ParsedSheets => ({
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 const SHEET_ALIASES: Record<keyof ParsedSheets, string[]> = {
-  items: ['items', 'item', 'polozky'],
+  items: ['items', 'item', 'polozky', 'cenik'],
   exceptions: ['itemexceptions', 'exceptions', 'vyjimky'],
   settlements: ['settlements', 'mesta', 'sidla2'],
   settlementTags: ['settlementtags', 'tags', 'tagy'],
@@ -435,4 +457,35 @@ export function validateImport(sheets: ParsedSheets, known: KnownData): Validati
   });
 
   return { items, settlements, types, tags, tagLinks, profiles, exceptions, errors, warnings };
+}
+
+
+export interface SimplePricingItem { product_id: number; name: string; base_price_copper: number; availability_type_codes: string[] | null }
+export function validateSimplePricingImport(rows: Record<string, unknown>[], types: Pick<ExportType, 'code' | 'label'>[]) {
+  const items: SimplePricingItem[] = [];
+  const errors: string[] = [];
+  const ids = new Set<number>();
+  const typesByLabel = new Map(types.flatMap(t => [[norm(t.label), t.code], [norm(t.code), t.code]]));
+  rows.forEach((r, index) => {
+    const fail = (reason: string) => errors.push(`Řádek ${index + 2}: ${reason}`);
+    const id = Number(get(r, 'ID'));
+    if (!Number.isInteger(id) || id < 1 || id > 999999) { fail('ID musí být 1–999999.'); return; }
+    if (ids.has(id)) { fail(`Duplicitní ID ${id}.`); return; }
+    ids.add(id);
+    const name = get(r, 'Název produktu');
+    if (!name) { fail('Chybí název produktu.'); return; }
+    const rawPrice = get(r, 'Základní cena v md');
+    const price = Number(rawPrice);
+    if (!rawPrice || !Number.isInteger(price) || price < 0) { fail('Cena musí být celé nezáporné číslo v md.'); return; }
+    const raw = get(r, 'Dostupnost');
+    let codes: string[] | null = null;
+    if (norm(raw) === 'nedostupne') codes = [];
+    else if (norm(raw) !== 'vsechnytypysidel') {
+      const parts = raw.split(';').map(v => v.trim()).filter(Boolean);
+      if (!parts.length || parts.some(v => !typesByLabel.has(norm(v)))) { fail('Vyber existující typy sídel; více typů odděl středníkem.'); return; }
+      codes = [...new Set(parts.map(v => typesByLabel.get(norm(v))).filter((v): v is string => !!v))];
+    }
+    items.push({ product_id: id, name, base_price_copper: price, availability_type_codes: codes });
+  });
+  return { items, errors };
 }

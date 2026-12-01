@@ -1331,6 +1331,7 @@ export type Database = {
         Row: {
           availability_mode: string
           availability_profile_id: string | null
+          availability_type_codes: string[] | null
           base_price_copper: number
           category: string | null
           category_id: string | null
@@ -1339,6 +1340,7 @@ export type Database = {
           id: string
           name: string
           note: string | null
+          product_id: number | null
           unit: string | null
           updated_at: string
           world_id: string
@@ -1347,6 +1349,7 @@ export type Database = {
         Insert: {
           availability_mode?: string
           availability_profile_id?: string | null
+          availability_type_codes?: string[] | null
           base_price_copper?: number
           category?: string | null
           category_id?: string | null
@@ -1355,6 +1358,7 @@ export type Database = {
           id?: string
           name: string
           note?: string | null
+          product_id?: number | null
           unit?: string | null
           updated_at?: string
           world_id: string
@@ -1362,6 +1366,7 @@ export type Database = {
         Update: {
           availability_mode?: string
           availability_profile_id?: string | null
+          availability_type_codes?: string[] | null
           base_price_copper?: number
           category?: string | null
           category_id?: string | null
@@ -1370,6 +1375,7 @@ export type Database = {
           id?: string
           name?: string
           note?: string | null
+          product_id?: number | null
           unit?: string | null
           updated_at?: string
           world_id?: string

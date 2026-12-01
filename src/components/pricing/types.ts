@@ -23,6 +23,8 @@ export interface PriceLocation {
 }
 
 export interface PriceItem {
+  product_id: number;
+  availability_type_codes: string[] | null;
   id: string;
   world_id: string;
   name: string;
