@@ -21,21 +21,22 @@ export type Database = {
           hero_id: string | null
           id: string
           kind: string
-          result: Json
-          targets: Json
+          result: NonNullable<Json>
+          targets: NonNullable<Json>
           undo_snapshot: Json | null
           undone_at: string | null
           user_id: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           action_order?: never
           created_at?: string
           hero_id?: string | null
           id: string
           kind: string
-          result?: Json
-          targets: Json
+          result?: NonNullable<Json>
+          targets: NonNullable<Json>
           undo_snapshot?: Json | null
           undone_at?: string | null
           user_id: string
@@ -47,8 +48,8 @@ export type Database = {
           hero_id?: string | null
           id?: string
           kind?: string
-          result?: Json
-          targets?: Json
+          result?: NonNullable<Json>
+          targets?: NonNullable<Json>
           undo_snapshot?: Json | null
           undone_at?: string | null
           user_id?: string
@@ -90,6 +91,7 @@ export type Database = {
           world_id: string
           xp_reward: number
         }
+        ComputedFields: never
         Insert: {
           attack?: number
           battle_id?: string
@@ -166,6 +168,7 @@ export type Database = {
           updated_at: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           active_battle_id?: string | null
           active_hero_id?: string | null
@@ -207,6 +210,7 @@ export type Database = {
           world_id: string
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -259,6 +263,7 @@ export type Database = {
           visibility: Database["public"]["Enums"]["chronicle_visibility"]
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           author_name?: string | null
           content: string
@@ -305,6 +310,7 @@ export type Database = {
           updated_at: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           current_day?: number
           current_month?: number
@@ -350,6 +356,7 @@ export type Database = {
           user_id: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           bad_trait?: number | null
           created_at?: string
@@ -403,6 +410,7 @@ export type Database = {
           value: number
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           battle_monster_id?: string | null
           created_at?: string
@@ -456,6 +464,7 @@ export type Database = {
           x: number
           y: number
         }
+        ComputedFields: never
         Insert: {
           battle_id?: string | null
           color?: string
@@ -535,6 +544,7 @@ export type Database = {
           x: number
           y: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -586,6 +596,7 @@ export type Database = {
           x: number
           y: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string
@@ -639,6 +650,7 @@ export type Database = {
           user_id: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -686,6 +698,7 @@ export type Database = {
           user_id: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -742,6 +755,7 @@ export type Database = {
           x: number
           y: number
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -803,6 +817,7 @@ export type Database = {
           user_id: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           default_reveal_radius?: number
@@ -843,6 +858,7 @@ export type Database = {
           user_id: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           count?: number
           id?: string
@@ -899,6 +915,7 @@ export type Database = {
           world_id: string
           xp_reward: number
         }
+        ComputedFields: never
         Insert: {
           attack?: number
           cha?: number
@@ -976,6 +993,7 @@ export type Database = {
           name_id: string
           race_id: string
         }
+        ComputedFields: never
         Insert: {
           name_id: string
           race_id: string
@@ -1010,6 +1028,7 @@ export type Database = {
           value: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           gender: string
@@ -1045,6 +1064,7 @@ export type Database = {
           sort_order: number
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -1083,6 +1103,7 @@ export type Database = {
           user_id: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string
@@ -1122,17 +1143,18 @@ export type Database = {
           id: string
           name: string
           note: string | null
-          rules: Json
+          rules: NonNullable<Json>
           updated_at: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
           id?: string
           name: string
           note?: string | null
-          rules?: Json
+          rules?: NonNullable<Json>
           updated_at?: string
           world_id: string
         }
@@ -1142,7 +1164,7 @@ export type Database = {
           id?: string
           name?: string
           note?: string | null
-          rules?: Json
+          rules?: NonNullable<Json>
           updated_at?: string
           world_id?: string
         }
@@ -1168,6 +1190,7 @@ export type Database = {
           updated_at: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -1223,6 +1246,7 @@ export type Database = {
           location_id: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           action?: string
           created_at?: string
@@ -1271,6 +1295,7 @@ export type Database = {
           location_id: string
           override_modifier_pct: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1318,6 +1343,7 @@ export type Database = {
           updated_at: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           availability_mode?: string
           availability_profile_id?: string | null
@@ -1383,6 +1409,7 @@ export type Database = {
           updated_at: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -1430,6 +1457,7 @@ export type Database = {
           wealth: number | null
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
           created_at?: string
@@ -1479,6 +1507,7 @@ export type Database = {
           tag_id: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           location_id: string
@@ -1525,6 +1554,7 @@ export type Database = {
           updated_at: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -1559,6 +1589,7 @@ export type Database = {
           email: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string
@@ -1579,6 +1610,7 @@ export type Database = {
           page: string
           role: Database["public"]["Enums"]["app_role"]
         }
+        ComputedFields: never
         Insert: {
           can_edit?: boolean
           can_view?: boolean
@@ -1608,6 +1640,7 @@ export type Database = {
           x: number
           y: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string
@@ -1659,6 +1692,7 @@ export type Database = {
           number: number
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string
@@ -1693,6 +1727,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
@@ -1714,6 +1749,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           chronicle_open_page?: string
           chronicle_order?: string
@@ -1742,6 +1778,7 @@ export type Database = {
           updated_at: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           active_state_code?: string | null
           created_at?: string
@@ -1781,6 +1818,7 @@ export type Database = {
           updated_at: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -1818,6 +1856,7 @@ export type Database = {
           user_id: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           member_role?: string
@@ -1848,6 +1887,7 @@ export type Database = {
           user_id: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           nickname: string
@@ -1881,6 +1921,7 @@ export type Database = {
           owner_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -1909,6 +1950,7 @@ export type Database = {
           user_id: string
           world_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
