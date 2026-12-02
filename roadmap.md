@@ -1,8 +1,8 @@
 # Redesign boje
 
 ## Český export ceníku
-- [ ] Upřesnit výběr dostupnosti podle typů sídel.
-- [ ] Zjednodušit export na ID, název produktu, cenu v md a dostupnost; ověřit výstup.
+- [x] Upřesnit výběr dostupnosti podle typů sídel.
+- [x] Zjednodušit export na ID, název produktu, cenu v md a dostupnost; ověřit výstup.
 
 ## Deset úkolů — postupně, každý otestovat a oznámit dokončení
 - [ ] 1. Boj na blízko / dálku u bestií podle síly / obratnosti.
@@ -14,7 +14,7 @@
 - [ ] 7. Hromadné procentní navýšení HP za úroveň.
 - [ ] 8. Opravit nahrávání map.
 - [ ] 9. Atributy, dovednosti, schopnosti a kouzla hrdinů.
-- [ ] 10. Dokončit zjednodušení ceníku (rozpracováno); nabídnout uživateli test před dalším úkolem.
+- [x] 10. Dokončit zjednodušení ceníku.
 
 ## Vrácení zranění
 - [x] Bezpečně vrátit poslední útok v aktivním světě včetně HP, XP a zabití.
