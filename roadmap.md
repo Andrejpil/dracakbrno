@@ -5,7 +5,7 @@
 - [x] Zjednodušit export na ID, název produktu, cenu v md a dostupnost; ověřit výstup.
 
 ## Deset úkolů — postupně, každý otestovat a oznámit dokončení
-- [ ] 1. Boj na blízko / dálku u bestií podle síly / obratnosti.
+- [x] 1. Boj na blízko / dálku u bestií podle síly / obratnosti.
 - [ ] 2. Obecné informace: složky, poznámky, hledání, potvrzované a vratné AI propojení.
 - [ ] 3. Zbraně a zbroje, výbava bestií a zobrazení vypočtených hodnot v boji.
 - [ ] 4. Volitelný bonus obratnosti k obraně.

@@ -1,0 +1,2 @@
+ALTER TABLE public.battle_monsters ADD COLUMN combat_mode text NOT NULL DEFAULT 'melee';
+ALTER TABLE public.battle_monsters ADD CONSTRAINT battle_monsters_combat_mode_check CHECK (combat_mode IN ('melee','ranged'));

@@ -1,3 +1,4 @@
+import { combatAttack } from '@/lib/battle';
 import { useEffect, useState } from 'react';
 import { BattleMonster, calculateXP } from '@/lib/gameData';
 import { clampHP } from '@/lib/battle';
@@ -25,7 +26,7 @@ export default function MonsterDetail({ monster: m, attacker, editable, busy, ac
     <div className="flex justify-between gap-2 mb-3"><div><h3 className="text-lg font-display break-words">{m.name}</h3><p className="text-sm">HP {m.currentHP}/{m.hp} · ZČO {m.defense}</p></div><Button variant="ghost" size="icon" title="Zavřít detail" onClick={close}><X size={18}/></Button></div>
     <div className="flex flex-wrap gap-4 items-center mb-4">
       {m.image_url ? <img src={m.image_url} alt={m.name} width={150} height={150} className="h-[150px] w-[150px] object-cover rounded-md shrink-0"/> : <div className="h-[150px] w-[150px] bg-muted flex items-center justify-center rounded-md"><Skull size={48} className="text-muted-foreground"/></div>}
-      <div className="space-y-2"><p className="text-sm text-muted-foreground">Úroveň {m.level}{m.is_unique ? ' · Unikátní' : ''}</p><HPBar current={m.currentHP} max={m.hp}/><p className="text-xs text-muted-foreground">Útok {m.attack} · Obrana {m.defense} · XP {calculateXP(m.xp_reward, m.level)}</p>{m.currentHP <= 0 && <p className="text-hp-dead flex gap-1 items-center"><Skull size={16}/>Padl</p>}</div>
+      <div className="space-y-2"><p className="text-sm text-muted-foreground">Úroveň {m.level}{m.is_unique ? ' · Unikátní' : ''}</p><HPBar current={m.currentHP} max={m.hp}/><p className="text-xs text-muted-foreground">Útok {combatAttack(m).total} ({m.combatMode === 'ranged' ? 'na dálku, OBR' : 'na blízko, SÍL'}) · Obrana {m.defense} · XP {calculateXP(m.xp_reward, m.level)}</p>{m.currentHP <= 0 && <p className="text-hp-dead flex gap-1 items-center"><Skull size={16}/>Padl</p>}</div>
     </div>
     <div className="flex flex-wrap gap-2 mb-3"><BonusBadge label="SÍL" value={m.str}/><BonusBadge label="ODO" value={m.con}/><BonusBadge label="OBR" value={m.dex}/><BonusBadge label="INT" value={m.int}/><BonusBadge label="CHA" value={m.cha}/></div>
     {m.special && <p className="text-sm text-muted-foreground mb-3 break-words">{m.special}</p>}

@@ -20,3 +20,10 @@ describe('Bojová kalkulačka', () => {
   it('rozdíl 0 nebo méně = žádné zranění i se zbraní', () => expect(combatResult(8, [6, 2], 10, 6, 5).damage).toBe(0));
   it('záporný modifikátor nesníží zranění pod 0', () => expect(combatResult(8, [], 10, 0, -5).damage).toBe(0));
 });
+
+import { combatAttack } from './battle';
+describe('druh boje bestie', () => {
+  it('na blízko přičítá bonus síly', () => { expect(combatAttack({ attack: 5, str: 14, dex: 8, combatMode: 'melee' }).total).toBe(7); });
+  it('na dálku přičítá bonus obratnosti', () => { expect(combatAttack({ attack: 5, str: 14, dex: 8, combatMode: 'ranged' }).total).toBe(4); });
+  it('bez volby se počítá boj na blízko', () => { expect(combatAttack({ attack: 0, str: 13, dex: 20 }).total).toBe(1); });
+});

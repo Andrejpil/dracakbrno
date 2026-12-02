@@ -45,14 +45,14 @@ export function useGameState() {
             str: b.str, con: b.con, dex: b.dex, int: b.int, cha: b.cha,
             hp: b.hp, mp: b.mp, attack: b.attack, defense: b.defense,
             xp_reward: b.xp_reward, special: b.special,
-            currentHP: b.current_hp, currentMP: b.current_mp, killedBy: b.killed_by,
+            currentHP: b.current_hp, currentMP: b.current_mp, killedBy: b.killed_by, combatMode: b.combat_mode ?? 'melee',
             is_unique: b.is_unique ?? false, level: b.level ?? 1, image_url: b.image_url ?? '',
           }]);
         } else if (payload.eventType === 'UPDATE') {
           const b: any = payload.new;
           setBattleMonsters(prev => prev.map(x => x.id === b.id ? {
             ...x, currentHP: b.current_hp, currentMP: b.current_mp,
-            hp: b.hp, killedBy: b.killed_by, name: b.name, level: b.level ?? x.level,
+            hp: b.hp, killedBy: b.killed_by, name: b.name, level: b.level ?? x.level, combatMode: b.combat_mode ?? x.combatMode,
           } : x));
         } else if (payload.eventType === 'DELETE') {
           const b: any = payload.old;
@@ -111,7 +111,7 @@ export function useGameState() {
       str: b.str, con: b.con, dex: b.dex, int: b.int, cha: b.cha,
       hp: b.hp, mp: b.mp, attack: b.attack, defense: b.defense,
       xp_reward: b.xp_reward, special: b.special,
-      currentHP: b.current_hp, currentMP: b.current_mp, killedBy: b.killed_by,
+      currentHP: b.current_hp, currentMP: b.current_mp, killedBy: b.killed_by, combatMode: b.combat_mode ?? 'melee',
       is_unique: b.is_unique ?? false, level: b.level ?? 1, image_url: (b as any).image_url ?? '',
     })));
 
@@ -312,6 +312,12 @@ export function useGameState() {
     }
   }, [battleMonsters, activeWorldId]);
 
+  const setBattleCombatMode = useCallback(async (id: string, mode: 'melee' | 'ranged') => {
+    setBattleMonsters(prev => prev.map(m => m.id === id ? { ...m, combatMode: mode } : m));
+    const { error } = await supabase.from('battle_monsters').update({ combat_mode: mode }).eq('id', id).eq('world_id', activeWorldId ?? '');
+    if (error) { await loadAll(); throw error; }
+  }, [activeWorldId]);
+
   // XP
   const addXP = useCallback(async (heroId: string, amount: number, note: string) => {
     const hero = heroes.find(h => h.id === heroId);
@@ -438,7 +444,7 @@ export function useGameState() {
     levelUpQueue, dismissLevelUp,
     addHero, editHero, deleteHero,
     addMonster, editMonster, deleteMonster,
-    addToBattle, dealDamage, applyBattleAction, undoBattleAttack, copyBattleMonster, removeFromBattle, updateBattleMP,
+    addToBattle, dealDamage, applyBattleAction, undoBattleAttack, copyBattleMonster, removeFromBattle, updateBattleMP, setBattleCombatMode,
     addXP, deleteXP, updateXP,
     updateKills, updateHeroes,
     setAllData,

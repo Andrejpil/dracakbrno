@@ -17,7 +17,7 @@ import { toast } from 'sonner';
 
 interface InitiativeEntry { id: string; name: string; value: number; source: string; hero_id: string | null; battle_monster_id: string | null; }
 export default function BattlePage() {
-  const { heroes, monsters, battleMonsters, addToBattle, applyBattleAction, undoBattleAttack, copyBattleMonster, removeFromBattle, updateBattleMP } = useGame();
+  const { heroes, monsters, battleMonsters, addToBattle, applyBattleAction, undoBattleAttack, copyBattleMonster, removeFromBattle, updateBattleMP, setBattleCombatMode } = useGame();
   const { activeWorldId, activeWorld } = useWorld();
   const { canEdit, canView } = useUserRole();
   const editable = canEdit('battle');
@@ -156,7 +156,7 @@ export default function BattlePage() {
       {editable && <Button variant="outline" size="sm" className="mb-3" disabled={busy || !lastAttack} onClick={undo}><Undo2 size={16} className="mr-2"/>Vrátit poslední zranění</Button>}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 className="text-lg font-display">Bestie v boji <span className="text-sm text-muted-foreground">({visible.length})</span></h3><div className="flex flex-wrap gap-2"><Button variant="ghost" size="sm" onClick={()=>setHideDead(!hideDead)}>{hideDead?<Eye size={16}/>:<EyeOff size={16}/>}<span className="ml-1">{hideDead?'Zobrazit padlé':'Skrýt padlé'}</span></Button>{editable && <Button size="sm" disabled={!monsters.length || busy} onClick={()=>{setCopyId(null);setQuantity(1);setSelectedMonster('');setAddOpen(true);}}><Plus size={16} className="mr-1"/>Přidat bestii</Button>}</div></div>
       <div className="grid gap-2 grid-cols-[repeat(auto-fill,minmax(260px,1fr))] xl:grid-cols-4">
-        {visible.map(m => <MonsterCard key={m.id} monster={m} label={labels[m.id]} heroes={heroes} hit={(heroId,amount)=>act('attack',[{id:m.id,amount}],heroId)} selected={selected===m.id} active={entries.some(e=>e.id===active && e.battle_monster_id===m.id)} editable={editable} busy={busy} open={()=>setSelected(m.id)} copy={()=>{setCopyId(m.id);setQuantity(1);setAddOpen(true);}} remove={()=>{if(window.confirm(`Odebrat ${m.name} z boje?`))void run(async()=>{await removeFromBattle(m.battleId);await loadInitiative();});}}/>)}
+        {visible.map(m => <MonsterCard key={m.id} monster={m} label={labels[m.id]} heroes={heroes} hit={(heroId,amount)=>act('attack',[{id:m.id,amount}],heroId)} setMode={mode=>void run(async()=>{await setBattleCombatMode(m.id,mode);})} selected={selected===m.id} active={entries.some(e=>e.id===active && e.battle_monster_id===m.id)} editable={editable} busy={busy} open={()=>setSelected(m.id)} copy={()=>{setCopyId(m.id);setQuantity(1);setAddOpen(true);}} remove={()=>{if(window.confirm(`Odebrat ${m.name} z boje?`))void run(async()=>{await removeFromBattle(m.battleId);await loadInitiative();});}}/>)}
       </div>
       {!battleMonsters.length && <div className="py-8 text-center text-muted-foreground"><Swords className="mx-auto mb-3" size={30}/><p>V boji nejsou žádné bestie.</p></div>}
       {hideDead && battleMonsters.length>0 && !live.length && <p className="p-6 text-center text-muted-foreground">Všechny bestie padly.</p>}

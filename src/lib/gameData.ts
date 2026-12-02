@@ -119,7 +119,10 @@ export interface BattleMonster extends Monster {
   currentMP: number;
   killedBy?: string; // hero id
   level: number;
+  combatMode?: CombatMode;
 }
+
+export type CombatMode = 'melee' | 'ranged';
 
 export interface XPRecord {
   id?: string;

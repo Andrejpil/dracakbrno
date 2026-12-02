@@ -57,6 +57,13 @@
       "when": 1796200729547,
       "tag": "0007_restrict_role_permissions_read",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796201021995,
+      "tag": "0008_battle_monster_combat_mode",
+      "breakpoints": true
     }
   ]
 }

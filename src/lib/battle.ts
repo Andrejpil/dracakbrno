@@ -19,3 +19,11 @@ export function combatResult(zco: number, defenseRolls: number[], attackRoll: nu
   const damage = diff <= 0 ? 0 : Math.max(0, diff + num(weapon));
   return { defense, attack, diff, damage };
 }
+
+import { getAttributeBonus } from './gameData';
+/** Melee uses strength bonus, ranged uses dexterity bonus. */
+export function combatAttack(m: { attack: number; str: number; dex: number; combatMode?: 'melee' | 'ranged' }) {
+  const ranged = m.combatMode === 'ranged';
+  const bonus = getAttributeBonus(ranged ? m.dex : m.str);
+  return { bonus, total: m.attack + bonus, attribute: ranged ? 'OBR' : 'SÍL' };
+}

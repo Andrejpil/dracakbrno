@@ -70,6 +70,7 @@ export type Database = {
           attack: number
           battle_id: string
           cha: number
+          combat_mode: string
           con: number
           created_at: string
           current_hp: number
@@ -96,6 +97,7 @@ export type Database = {
           attack?: number
           battle_id?: string
           cha?: number
+          combat_mode?: string
           con?: number
           created_at?: string
           current_hp?: number
@@ -121,6 +123,7 @@ export type Database = {
           attack?: number
           battle_id?: string
           cha?: number
+          combat_mode?: string
           con?: number
           created_at?: string
           current_hp?: number

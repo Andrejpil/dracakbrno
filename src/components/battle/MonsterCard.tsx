@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import HPBar from '@/components/HPBar';
 import BonusBadge from '@/components/BonusBadge';
-import { Copy, Skull, Sword, Trash2 } from 'lucide-react';
+import { Copy, Crosshair, Skull, Sword, Trash2 } from 'lucide-react';
+import { combatAttack } from '@/lib/battle';
 
 interface Props {
   monster: BattleMonster;
@@ -18,12 +19,15 @@ interface Props {
   copy: () => void;
   remove: () => void;
   hit: (heroId: string, amount: number) => Promise<boolean>;
+  setMode: (mode: 'melee' | 'ranged') => void;
 }
 
 const initials = (n: string) => n.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
 
-export default function MonsterCard({ monster: m, label, heroes, selected, active, editable, busy, open, copy, remove, hit }: Props) {
+export default function MonsterCard({ monster: m, label, heroes, selected, active, editable, busy, open, copy, remove, hit, setMode }: Props) {
   const dead = m.currentHP <= 0;
+  const atk = combatAttack(m);
+  const ranged = m.combatMode === 'ranged';
   const name = label ?? m.name;
   const [hero, setHero] = useState('');
   const [amount, setAmount] = useState('');
@@ -38,7 +42,11 @@ export default function MonsterCard({ monster: m, label, heroes, selected, activ
       <button type="button" onClick={open} title={`Detail ${m.name}`} className="shrink-0">
         {m.image_url ? <img src={m.image_url} alt={m.name} width={150} height={150} className="h-[150px] w-[150px] rounded-md object-cover"/> : <div className="h-[150px] w-[150px] rounded-md bg-muted flex items-center justify-center"><Skull size={36} className="text-muted-foreground"/></div>}
       </button>
-      <div className="space-y-1 text-xs min-w-0 flex-1"><p className="text-muted-foreground">Úr. {m.level}</p><HPBar current={m.currentHP} max={m.hp}/><p>MP {m.currentMP}/{m.mp}</p><p>Út {m.attack} · Ob {m.defense}</p><p className="text-muted-foreground">XP {calculateXP(m.xp_reward, m.level)}</p>{dead && <p className="text-hp-dead">Padl</p>}</div>
+      <div className="space-y-1 text-xs min-w-0 flex-1"><p className="text-muted-foreground">Úr. {m.level}</p><HPBar current={m.currentHP} max={m.hp}/><p>MP {m.currentMP}/{m.mp}</p><p>Út <b className="text-primary">{atk.total}</b> <span className="text-muted-foreground">({m.attack} {atk.bonus >= 0 ? '+' : '−'} {Math.abs(atk.bonus)} {atk.attribute})</span> · Ob {m.defense}</p><p className="text-muted-foreground">XP {calculateXP(m.xp_reward, m.level)}</p>{dead && <p className="text-hp-dead">Padl</p>}</div>
+    </div>
+    <div className="grid grid-cols-2 gap-1" role="group" aria-label={`Druh boje ${name}`}>
+      <Button size="sm" variant={ranged ? 'outline' : 'default'} aria-pressed={!ranged} className="h-7 text-xs" disabled={!editable || busy} onClick={() => setMode('melee')}><Sword size={12} className="mr-1"/>Na blízko</Button>
+      <Button size="sm" variant={ranged ? 'default' : 'outline'} aria-pressed={ranged} className="h-7 text-xs" disabled={!editable || busy} onClick={() => setMode('ranged')}><Crosshair size={12} className="mr-1"/>Na dálku</Button>
     </div>
     <div className="flex flex-wrap gap-1"><BonusBadge label="SÍL" value={m.str}/><BonusBadge label="ODO" value={m.con}/><BonusBadge label="OBR" value={m.dex}/><BonusBadge label="INT" value={m.int}/><BonusBadge label="CHA" value={m.cha}/></div>
     {m.special && <p className="text-xs text-muted-foreground break-words line-clamp-2" title={m.special}>{m.special}</p>}
