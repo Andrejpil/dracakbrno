@@ -1,0 +1,4 @@
+ALTER TABLE public.price_items ADD COLUMN item_kind text, ADD COLUMN weapon_strength integer NOT NULL DEFAULT 0, ADD COLUMN weapon_damage integer NOT NULL DEFAULT 0, ADD COLUMN armor_defense integer NOT NULL DEFAULT 0;
+ALTER TABLE public.price_items ADD CONSTRAINT price_items_item_kind_check CHECK (item_kind IS NULL OR item_kind IN ('melee','ranged','armor'));
+ALTER TABLE public.monsters ADD COLUMN weapon_item_ids uuid[] NOT NULL DEFAULT '{}', ADD COLUMN armor_item_id uuid, ADD COLUMN unarmed_strength integer NOT NULL DEFAULT 0, ADD COLUMN unarmed_damage integer NOT NULL DEFAULT 0;
+ALTER TABLE public.battle_monsters ADD COLUMN weapon_name text NOT NULL DEFAULT '', ADD COLUMN weapon_strength integer NOT NULL DEFAULT 0, ADD COLUMN weapon_damage integer NOT NULL DEFAULT 0, ADD COLUMN armor_name text NOT NULL DEFAULT '', ADD COLUMN armor_defense integer NOT NULL DEFAULT 0;

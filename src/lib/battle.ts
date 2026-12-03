@@ -27,3 +27,18 @@ export function combatAttack(m: { attack: number; str: number; dex: number; comb
   const bonus = getAttributeBonus(ranged ? m.dex : m.str);
   return { bonus, total: m.attack + bonus, attribute: ranged ? 'OBR' : 'SÍL' };
 }
+
+export interface Gear { id: string; name: string; item_kind: 'melee' | 'ranged' | 'armor' | null; weapon_strength: number; weapon_damage: number; armor_defense: number }
+/** Picks one weapon at random from the allowed list; empty list means unarmed with the beast's own values. */
+export function pickWeapon(ids: string[], gear: Gear[], unarmed: { strength: number; damage: number }, rnd = Math.random) {
+  const pool = gear.filter(g => ids.includes(g.id) && (g.item_kind === 'melee' || g.item_kind === 'ranged'));
+  if (!pool.length) return { name: 'Beze zbraně', strength: unarmed.strength, damage: unarmed.damage, ranged: false };
+  const w = pool[Math.floor(rnd() * pool.length)];
+  return { name: w.name, strength: w.weapon_strength, damage: w.weapon_damage, ranged: w.item_kind === 'ranged' };
+}
+/** Attack = base + STR (melee) or DEX (ranged) bonus + weapon strength; defense = base + DEX bonus + armor. */
+export function equippedStats(m: { attack: number; defense: number; str: number; dex: number; combatMode?: 'melee' | 'ranged'; weaponStrength?: number; weaponDamage?: number; armorDefense?: number }) {
+  const atk = combatAttack(m);
+  const dexBonus = getAttributeBonus(m.dex);
+  return { attack: atk.total + (m.weaponStrength ?? 0), attribute: atk.attribute, attrBonus: atk.bonus, damage: m.weaponDamage ?? 0, defense: m.defense + dexBonus + (m.armorDefense ?? 0), dexBonus };
+}

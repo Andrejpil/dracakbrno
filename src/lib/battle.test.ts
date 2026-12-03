@@ -27,3 +27,13 @@ describe('druh boje bestie', () => {
   it('na dálku přičítá bonus obratnosti', () => { expect(combatAttack({ attack: 5, str: 14, dex: 8, combatMode: 'ranged' }).total).toBe(4); });
   it('bez volby se počítá boj na blízko', () => { expect(combatAttack({ attack: 0, str: 13, dex: 20 }).total).toBe(1); });
 });
+
+import { equippedStats, pickWeapon } from './battle';
+describe('výbava bestie', () => {
+  const gear = [{ id: 'm', name: 'Široký meč', item_kind: 'melee' as const, weapon_strength: 5, weapon_damage: 0, armor_defense: 0 }, { id: 'l', name: 'Luk', item_kind: 'ranged' as const, weapon_strength: 3, weapon_damage: 1, armor_defense: 0 }];
+  it('SÍL 13 + široký meč 5 dá útok 6 a zranění 0', () => { const w = pickWeapon(['m'], gear, { strength: 0, damage: 0 }); expect(equippedStats({ attack: 0, defense: 0, str: 13, dex: 11, weaponStrength: w.strength, weaponDamage: w.damage })).toMatchObject({ attack: 6, damage: 0 }); });
+  it('OBR 11 bez zbroje dá obranu 0', () => expect(equippedStats({ attack: 0, defense: 0, str: 13, dex: 11 }).defense).toBe(0));
+  it('střelecká zbraň počítá bonus obratnosti', () => { const w = pickWeapon(['l'], gear, { strength: 0, damage: 0 }); expect(w.ranged).toBe(true); expect(equippedStats({ attack: 0, defense: 0, str: 20, dex: 14, combatMode: 'ranged', weaponStrength: w.strength }).attack).toBe(5); });
+  it('bez zbraní platí hodnoty beze zbraně', () => expect(pickWeapon([], gear, { strength: 1, damage: -2 })).toMatchObject({ name: 'Beze zbraně', strength: 1, damage: -2 }));
+  it('losuje jen z povolených zbraní', () => expect(pickWeapon(['l'], gear, { strength: 0, damage: 0 }, () => 0).name).toBe('Luk'));
+});

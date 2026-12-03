@@ -67,6 +67,8 @@ export type Database = {
       }
       battle_monsters: {
         Row: {
+          armor_defense: number
+          armor_name: string
           attack: number
           battle_id: string
           cha: number
@@ -89,11 +91,16 @@ export type Database = {
           special: string
           str: number
           user_id: string
+          weapon_damage: number
+          weapon_name: string
+          weapon_strength: number
           world_id: string
           xp_reward: number
         }
         ComputedFields: never
         Insert: {
+          armor_defense?: number
+          armor_name?: string
           attack?: number
           battle_id?: string
           cha?: number
@@ -116,10 +123,15 @@ export type Database = {
           special?: string
           str?: number
           user_id: string
+          weapon_damage?: number
+          weapon_name?: string
+          weapon_strength?: number
           world_id?: string
           xp_reward?: number
         }
         Update: {
+          armor_defense?: number
+          armor_name?: string
           attack?: number
           battle_id?: string
           cha?: number
@@ -142,6 +154,9 @@ export type Database = {
           special?: string
           str?: number
           user_id?: string
+          weapon_damage?: number
+          weapon_name?: string
+          weapon_strength?: number
           world_id?: string
           xp_reward?: number
         }
@@ -888,6 +903,7 @@ export type Database = {
       }
       monsters: {
         Row: {
+          armor_item_id: string | null
           attack: number
           cha: number
           cha_max: number
@@ -914,12 +930,16 @@ export type Database = {
           str: number
           str_max: number
           str_min: number
+          unarmed_damage: number
+          unarmed_strength: number
           user_id: string
+          weapon_item_ids: string[]
           world_id: string
           xp_reward: number
         }
         ComputedFields: never
         Insert: {
+          armor_item_id?: string | null
           attack?: number
           cha?: number
           cha_max?: number
@@ -946,11 +966,15 @@ export type Database = {
           str?: number
           str_max?: number
           str_min?: number
+          unarmed_damage?: number
+          unarmed_strength?: number
           user_id: string
+          weapon_item_ids?: string[]
           world_id?: string
           xp_reward?: number
         }
         Update: {
+          armor_item_id?: string | null
           attack?: number
           cha?: number
           cha_max?: number
@@ -977,7 +1001,10 @@ export type Database = {
           str?: number
           str_max?: number
           str_min?: number
+          unarmed_damage?: number
+          unarmed_strength?: number
           user_id?: string
+          weapon_item_ids?: string[]
           world_id?: string
           xp_reward?: number
         }
@@ -1332,6 +1359,7 @@ export type Database = {
       }
       price_items: {
         Row: {
+          armor_defense: number
           availability_mode: string
           availability_profile_id: string | null
           availability_type_codes: string[] | null
@@ -1341,15 +1369,19 @@ export type Database = {
           code: string | null
           created_at: string
           id: string
+          item_kind: string | null
           name: string
           note: string | null
           product_id: number | null
           unit: string | null
           updated_at: string
+          weapon_damage: number
+          weapon_strength: number
           world_id: string
         }
         ComputedFields: never
         Insert: {
+          armor_defense?: number
           availability_mode?: string
           availability_profile_id?: string | null
           availability_type_codes?: string[] | null
@@ -1359,14 +1391,18 @@ export type Database = {
           code?: string | null
           created_at?: string
           id?: string
+          item_kind?: string | null
           name: string
           note?: string | null
           product_id?: number | null
           unit?: string | null
           updated_at?: string
+          weapon_damage?: number
+          weapon_strength?: number
           world_id: string
         }
         Update: {
+          armor_defense?: number
           availability_mode?: string
           availability_profile_id?: string | null
           availability_type_codes?: string[] | null
@@ -1376,11 +1412,14 @@ export type Database = {
           code?: string | null
           created_at?: string
           id?: string
+          item_kind?: string | null
           name?: string
           note?: string | null
           product_id?: number | null
           unit?: string | null
           updated_at?: string
+          weapon_damage?: number
+          weapon_strength?: number
           world_id?: string
         }
         Relationships: [
