@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import HPBar from '@/components/HPBar';
 import BonusBadge from '@/components/BonusBadge';
 import { Copy, Crosshair, Skull, Sword, Trash2 } from 'lucide-react';
-import { combatAttack } from '@/lib/battle';
+import { equippedStats } from '@/lib/battle';
 
 interface Props {
   monster: BattleMonster;
@@ -26,7 +26,7 @@ const initials = (n: string) => n.split(' ').map(p => p[0]).join('').slice(0, 2)
 
 export default function MonsterCard({ monster: m, label, heroes, selected, active, editable, busy, open, copy, remove, hit, setMode }: Props) {
   const dead = m.currentHP <= 0;
-  const atk = combatAttack(m);
+  const st = equippedStats(m);
   const ranged = m.combatMode === 'ranged';
   const name = label ?? m.name;
   const [hero, setHero] = useState('');
@@ -42,7 +42,7 @@ export default function MonsterCard({ monster: m, label, heroes, selected, activ
       <button type="button" onClick={open} title={`Detail ${m.name}`} className="shrink-0">
         {m.image_url ? <img src={m.image_url} alt={m.name} width={150} height={150} className="h-[150px] w-[150px] rounded-md object-cover"/> : <div className="h-[150px] w-[150px] rounded-md bg-muted flex items-center justify-center"><Skull size={36} className="text-muted-foreground"/></div>}
       </button>
-      <div className="space-y-1 text-xs min-w-0 flex-1"><p className="text-muted-foreground">Úr. {m.level}</p><HPBar current={m.currentHP} max={m.hp}/><p>MP {m.currentMP}/{m.mp}</p><p>Út <b className="text-primary">{atk.total}</b> <span className="text-muted-foreground">({m.attack} {atk.bonus >= 0 ? '+' : '−'} {Math.abs(atk.bonus)} {atk.attribute})</span> · Ob {m.defense}</p><p className="text-muted-foreground">XP {calculateXP(m.xp_reward, m.level)}</p>{dead && <p className="text-hp-dead">Padl</p>}</div>
+      <div className="space-y-1 text-xs min-w-0 flex-1"><p className="text-muted-foreground">Úr. {m.level}</p><HPBar current={m.currentHP} max={m.hp}/><p>MP {m.currentMP}/{m.mp}</p><p>Út <b className="text-primary">{st.attack}</b> <span className="text-muted-foreground">({st.damage >= 0 ? '+' : '−'}{Math.abs(st.damage)}) {st.attribute}</span> · Ob <b className="text-primary">{st.defense}</b></p><p className="text-muted-foreground break-words" title="Zbraň a zbroj">{m.weaponName || 'Beze zbraně'}{m.armorName ? ` · ${m.armorName}` : ''}</p><p className="text-muted-foreground">XP {calculateXP(m.xp_reward, m.level)}</p>{dead && <p className="text-hp-dead">Padl</p>}</div>
     </div>
     <div className="grid grid-cols-2 gap-1" role="group" aria-label={`Druh boje ${name}`}>
       <Button size="sm" variant={ranged ? 'outline' : 'default'} aria-pressed={!ranged} className="h-7 text-xs" disabled={!editable || busy} onClick={() => setMode('melee')}><Sword size={12} className="mr-1"/>Na blízko</Button>

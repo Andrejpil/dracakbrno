@@ -91,6 +91,10 @@ export interface Monster {
   is_unique: boolean;
   image_url: string;
   hp_multiplier?: number;
+  weapon_item_ids?: string[];
+  armor_item_id?: string | null;
+  unarmed_strength?: number;
+  unarmed_damage?: number;
 }
 
 export function calculateHP(con: number, level: number, isUnique: boolean, hpMultiplier: number = 1.0): number {
@@ -120,6 +124,11 @@ export interface BattleMonster extends Monster {
   killedBy?: string; // hero id
   level: number;
   combatMode?: CombatMode;
+  weaponName?: string;
+  weaponStrength?: number;
+  weaponDamage?: number;
+  armorName?: string;
+  armorDefense?: number;
 }
 
 export type CombatMode = 'melee' | 'ranged';

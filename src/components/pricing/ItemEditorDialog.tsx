@@ -22,10 +22,13 @@ export default function ItemEditorDialog({ open, onOpenChange, worldId, item, lo
   const [price, setPrice] = useState('0');
   const [codes, setCodes] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [kind, setKind] = useState<'' | 'melee' | 'ranged' | 'armor'>('');
+  const [wStr, setWStr] = useState('0'); const [wDmg, setWDmg] = useState('0'); const [aDef, setADef] = useState('0');
   useEffect(() => {
     if (!open) return;
     setName(item?.name || ''); setId(item ? String(item.product_id) : '');
     setPrice(String(item?.base_price_copper ?? 0)); setCodes(item?.availability_type_codes ?? null);
+    setKind(item?.item_kind ?? ''); setWStr(String(item?.weapon_strength ?? 0)); setWDmg(String(item?.weapon_damage ?? 0)); setADef(String(item?.armor_defense ?? 0));
   }, [open, item]);
   const available = locations.filter(l => codes == null || codes.includes(l.type_code || l.type));
   const typesByCode = Object.fromEntries(types.map(t => [t.code, t]));
@@ -38,7 +41,7 @@ export default function ItemEditorDialog({ open, onOpenChange, worldId, item, lo
     if (!price.trim() || !Number.isInteger(Number(price)) || Number(price) < 0) { toast.error('Cena musí být celé nezáporné číslo v md.'); return; }
     setBusy(true);
     try {
-      const payload = { world_id: worldId, product_id: productId, name: name.trim(), base_price_copper: Number(price), availability_type_codes: codes };
+      const payload = { world_id: worldId, product_id: productId, name: name.trim(), base_price_copper: Number(price), availability_type_codes: codes, item_kind: kind || null, weapon_strength: kind && kind !== 'armor' ? Math.trunc(Number(wStr) || 0) : 0, weapon_damage: kind && kind !== 'armor' ? Math.trunc(Number(wDmg) || 0) : 0, armor_defense: kind === 'armor' ? Math.trunc(Number(aDef) || 0) : 0 };
       const result = item
         ? await supabase.from('price_items').update(payload).eq('id', item.id).eq('world_id', worldId)
         : await supabase.from('price_items').insert({ ...payload, code: `produkt-${crypto.randomUUID()}` });
@@ -56,6 +59,13 @@ export default function ItemEditorDialog({ open, onOpenChange, worldId, item, lo
           <div><Label htmlFor="product-name">Název produktu</Label><Input id="product-name" value={name} onChange={e => setName(e.target.value)} /></div>
         </div>
         <div><Label htmlFor="product-price">Základní cena v md / kus</Label><Input id="product-price" type="number" min={0} step={1} value={price} onChange={e => setPrice(e.target.value)} /><span className="text-xs text-muted-foreground">{formatCopper(Number(price) || 0)} · 10 md = 1 st · 10 st = 1 zl</span></div>
+        <fieldset className="space-y-2"><legend className="text-sm font-medium mb-2">Výbava pro bestie</legend>
+          <select aria-label="Druh výbavy" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={kind} onChange={e => setKind(e.target.value as typeof kind)}>
+            <option value="">Není zbraň ani zbroj</option><option value="melee">Zbraň na blízko (bonus SÍL)</option><option value="ranged">Střelecká zbraň (bonus OBR)</option><option value="armor">Zbroj</option>
+          </select>
+          {kind && kind !== 'armor' && <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="w-str">Síla zbraně</Label><Input id="w-str" type="number" step={1} value={wStr} onChange={e => setWStr(e.target.value)} /></div><div><Label htmlFor="w-dmg">Zranění</Label><Input id="w-dmg" type="number" step={1} value={wDmg} onChange={e => setWDmg(e.target.value)} /></div></div>}
+          {kind === 'armor' && <div><Label htmlFor="a-def">Obrana zbroje</Label><Input id="a-def" type="number" step={1} value={aDef} onChange={e => setADef(e.target.value)} /></div>}
+        </fieldset>
         <fieldset className="space-y-2"><legend className="text-sm font-medium mb-2">Dostupnost — typy sídel</legend>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={codes == null} onCheckedChange={v => setCodes(v ? null : [])} />Všechny typy sídel</label>
           <div className="grid grid-cols-2 gap-2">

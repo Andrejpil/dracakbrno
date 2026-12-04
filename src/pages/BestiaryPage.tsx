@@ -1,4 +1,6 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { useWorld } from '@/contexts/WorldContext';
+import type { Gear } from '@/lib/battle';
 import { useGame } from '@/contexts/GameContext';
 import { Monster, getAttributeBonus, formatBonus, calculateHP } from '@/lib/gameData';
 import BonusBadge from '@/components/BonusBadge';
@@ -19,6 +21,7 @@ const defaultMonster = {
   str_min: 0, str_max: 0, con_min: 0, con_max: 0, dex_min: 0, dex_max: 0, int_min: 0, int_max: 0, cha_min: 0, cha_max: 0,
   mp: 0, attack: 0, defense: 0, xp_reward: 0, special: '', is_unique: false, image_url: '',
   hp_multiplier: 1.0,
+  weapon_item_ids: [] as string[], armor_item_id: null as string | null, unarmed_strength: 0, unarmed_damage: 0,
 };
 
 const ATTR_FIELDS: Array<['SÍL'|'ODO'|'OBR'|'INT'|'CHA','str'|'con'|'dex'|'int'|'cha']> = [
@@ -35,6 +38,10 @@ export default function BestiaryPage() {
   const [form, setForm] = useState<typeof defaultMonster>(defaultMonster);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const { activeWorldId } = useWorld();
+  const [gear, setGear] = useState<Gear[]>([]);
+  useEffect(() => { if (!open || !activeWorldId) return; void supabase.from('price_items').select('id,name,item_kind,weapon_strength,weapon_damage,armor_defense').eq('world_id', activeWorldId).not('item_kind', 'is', null).order('name').then(({ data }) => setGear((data ?? []) as Gear[])); }, [open, activeWorldId]);
+  const weapons = gear.filter(g => g.item_kind !== 'armor'); const armors = gear.filter(g => g.item_kind === 'armor');
 
   const openNew = () => { setEditId(null); setForm(defaultMonster); setOpen(true); };
   const openEdit = (m: Monster) => {
@@ -50,6 +57,7 @@ export default function BestiaryPage() {
       mp: m.mp, attack: m.attack, defense: m.defense, xp_reward: m.xp_reward,
       special: m.special, is_unique: m.is_unique, image_url: m.image_url,
       hp_multiplier: m.hp_multiplier ?? 1.0,
+      weapon_item_ids: m.weapon_item_ids ?? [], armor_item_id: m.armor_item_id ?? null, unarmed_strength: 0, unarmed_damage: 0,
     });
     setOpen(true);
   };
@@ -238,6 +246,14 @@ export default function BestiaryPage() {
               </div>
             </div>
 
+            <div className="p-2 rounded-md border border-border bg-muted/20 space-y-2">
+              <p className="text-sm font-bold text-muted-foreground">Inventář (z Ceníku)</p>
+              <p className="text-xs text-muted-foreground">Při přidání do boje si každá bestie vylosuje jednu zaškrtnutou zbraň. Bez zbraní bojuje beze zbraně jen s bonusem za sílu.</p>
+              {weapons.length === 0 && <p className="text-xs text-muted-foreground">V Ceníku zatím nejsou žádné zbraně. Nastav u produktu „Výbava pro bestie“.</p>}
+              <div className="max-h-40 overflow-y-auto space-y-1">{weapons.map(w => <label key={w.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.weapon_item_ids.includes(w.id)} onChange={e => setForm(f => ({ ...f, weapon_item_ids: e.target.checked ? [...f.weapon_item_ids, w.id] : f.weapon_item_ids.filter(x => x !== w.id) }))}/>{w.name} <span className="text-xs text-muted-foreground">{w.item_kind === 'ranged' ? 'střelecká' : 'na blízko'} · {formatBonus(w.weapon_strength)} ({formatBonus(w.weapon_damage)})</span></label>)}</div>
+              <p className="text-xs text-muted-foreground">Beze zbraně: útok = jen bonus za sílu (rozsah SÍL nahoře), zranění +0.</p>
+              <label className="text-xs block">Zbroj<select aria-label="Zbroj" className="mt-1 h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={form.armor_item_id ?? ''} onChange={e => setForm(f => ({ ...f, armor_item_id: e.target.value || null }))}><option value="">Bez zbroje</option>{armors.map(a => <option key={a.id} value={a.id}>{a.name} ({formatBonus(a.armor_defense)})</option>)}</select></label>
+            </div>
             <Input placeholder="Speciální schopnosti" value={form.special} onChange={e => setForm(f => ({ ...f, special: e.target.value }))} />
             <Button onClick={handleSave} className="w-full">{editId ? 'Uložit změny' : 'Přidat bestii'}</Button>
           </div>

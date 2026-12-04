@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useWorld } from '@/contexts/WorldContext';
+import { pickWeapon, type Gear } from '@/lib/battle';
 
 import {
   Hero, Monster, BattleMonster, XPRecord, Race,
@@ -45,7 +46,7 @@ export function useGameState() {
             str: b.str, con: b.con, dex: b.dex, int: b.int, cha: b.cha,
             hp: b.hp, mp: b.mp, attack: b.attack, defense: b.defense,
             xp_reward: b.xp_reward, special: b.special,
-            currentHP: b.current_hp, currentMP: b.current_mp, killedBy: b.killed_by, combatMode: b.combat_mode ?? 'melee',
+            currentHP: b.current_hp, currentMP: b.current_mp, killedBy: b.killed_by, combatMode: b.combat_mode ?? 'melee', weaponName: b.weapon_name ?? '', weaponStrength: b.weapon_strength ?? 0, weaponDamage: b.weapon_damage ?? 0, armorName: b.armor_name ?? '', armorDefense: b.armor_defense ?? 0,
             is_unique: b.is_unique ?? false, level: b.level ?? 1, image_url: b.image_url ?? '',
           }]);
         } else if (payload.eventType === 'UPDATE') {
@@ -104,6 +105,8 @@ export function useGameState() {
       int_min: m.int_min ?? m.int, int_max: m.int_max ?? m.int,
       cha_min: m.cha_min ?? m.cha, cha_max: m.cha_max ?? m.cha,
       hp_multiplier: m.hp_multiplier ?? 1.0,
+      weapon_item_ids: m.weapon_item_ids ?? [], armor_item_id: m.armor_item_id ?? null,
+      unarmed_strength: m.unarmed_strength ?? 0, unarmed_damage: m.unarmed_damage ?? 0,
     })));
 
     setBattleMonsters((bmRes.data || []).map((b: any) => ({
@@ -111,7 +114,7 @@ export function useGameState() {
       str: b.str, con: b.con, dex: b.dex, int: b.int, cha: b.cha,
       hp: b.hp, mp: b.mp, attack: b.attack, defense: b.defense,
       xp_reward: b.xp_reward, special: b.special,
-      currentHP: b.current_hp, currentMP: b.current_mp, killedBy: b.killed_by, combatMode: b.combat_mode ?? 'melee',
+      currentHP: b.current_hp, currentMP: b.current_mp, killedBy: b.killed_by, combatMode: b.combat_mode ?? 'melee', weaponName: b.weapon_name ?? '', weaponStrength: b.weapon_strength ?? 0, weaponDamage: b.weapon_damage ?? 0, armorName: b.armor_name ?? '', armorDefense: b.armor_defense ?? 0,
       is_unique: b.is_unique ?? false, level: b.level ?? 1, image_url: (b as any).image_url ?? '',
     })));
 
@@ -210,6 +213,8 @@ export function useGameState() {
       int_min: (row as any).int_min ?? row.int, int_max: (row as any).int_max ?? row.int,
       cha_min: (row as any).cha_min ?? row.cha, cha_max: (row as any).cha_max ?? row.cha,
       hp_multiplier: (row as any).hp_multiplier ?? 1.0,
+      weapon_item_ids: (row as any).weapon_item_ids ?? [], armor_item_id: (row as any).armor_item_id ?? null,
+      unarmed_strength: (row as any).unarmed_strength ?? 0, unarmed_damage: (row as any).unarmed_damage ?? 0,
     }]);
   }, [user, activeWorldId]);
 
@@ -222,6 +227,18 @@ export function useGameState() {
     await supabase.from('monsters').delete().eq('id', id).eq('world_id', activeWorldId ?? '');
     setMonsters(prev => prev.filter(m => m.id !== id));
   }, [activeWorldId]);
+
+  // Rolls a weapon for one battle instance from the beast's allowed list (each instance rolls its own).
+  const rollGear = useCallback(async (m: Pick<Monster, 'weapon_item_ids' | 'armor_item_id' | 'unarmed_strength' | 'unarmed_damage'>) => {
+    const ids = [...(m.weapon_item_ids ?? []), ...(m.armor_item_id ? [m.armor_item_id] : [])];
+    const { data } = ids.length ? await supabase.from('price_items').select('id,name,item_kind,weapon_strength,weapon_damage,armor_defense').in('id', ids) : { data: [] as any[] };
+    const gear = (data ?? []) as Gear[];
+    return () => {
+      const w = pickWeapon(m.weapon_item_ids ?? [], gear, { strength: 0, damage: 0 });
+      const a = gear.find(g => g.id === m.armor_item_id && g.item_kind === 'armor');
+      return { weapon_name: w.name, weapon_strength: w.strength, weapon_damage: w.damage, combat_mode: w.ranged ? 'ranged' : 'melee', armor_name: a?.name ?? '', armor_defense: a?.armor_defense ?? 0 };
+    };
+  }, []);
 
   // Battle
   const addToBattle = useCallback(async (monsterId: string, level: number = 1) => {
@@ -236,7 +253,9 @@ export function useGameState() {
     const rollCha = randInRange(m.cha_min ?? m.cha, m.cha_max ?? m.cha);
     const hp = calculateHP(rollCon, level, m.is_unique, m.hp_multiplier ?? 1.0);
     const battleId = crypto.randomUUID();
+    const gear = (await rollGear(m))();
     const { data: row, error } = await supabase.from('battle_monsters').insert({
+      ...gear,
       user_id: user.id, world_id: activeWorldId ?? undefined, monster_id: monsterId, battle_id: battleId,
       name: m.name, str: rollStr, con: rollCon, dex: rollDex, int: rollInt, cha: rollCha,
       hp, mp: m.mp, attack: m.attack, defense: m.defense,
@@ -252,12 +271,13 @@ export function useGameState() {
         xp_reward: row.xp_reward, special: row.special,
         currentHP: row.current_hp, currentMP: row.current_mp,
         is_unique: m.is_unique, level: (row as any).level ?? level, image_url: m.image_url,
+        combatMode: gear.combat_mode as 'melee' | 'ranged', weaponName: gear.weapon_name, weaponStrength: gear.weapon_strength, weaponDamage: gear.weapon_damage, armorName: gear.armor_name, armorDefense: gear.armor_defense,
       };
       setBattleMonsters(prev => prev.some(m => m.id === bm.id) ? prev : [...prev, bm]);
       // Initiative entry is created automatically by DB trigger.
 
     }
-  }, [user, monsters, activeWorldId]);
+  }, [user, monsters, activeWorldId, rollGear]);
 
   const applyBattleAction = useCallback(async (kind: 'attack' | 'heal' | 'correct', targets: { id: string; amount: number }[], heroId: string | null, actionId: string) => {
     if (!activeWorldId) throw new Error('Vyberte svět');
@@ -289,10 +309,12 @@ export function useGameState() {
     const { data: original, error } = await supabase.from('battle_monsters').select('*').eq('id', id).eq('world_id', activeWorldId).single();
     if (error) throw error;
     const { id: ignoredId, created_at: ignoredDate, ...values } = original;
-    const { error: copyError } = await supabase.from('battle_monsters').insert(Array.from({ length: count }, () => ({ ...values, user_id: user.id, battle_id: crypto.randomUUID(), current_hp: original.hp, current_mp: original.mp, killed_by: null })));
+    const source = monsters.find(x => x.id === original.monster_id);
+    const roll = source && ((source.weapon_item_ids ?? []).length || source.armor_item_id) ? await rollGear(source) : null;
+    const { error: copyError } = await supabase.from('battle_monsters').insert(Array.from({ length: count }, () => ({ ...values, ...(roll ? roll() : {}), user_id: user.id, battle_id: crypto.randomUUID(), current_hp: original.hp, current_mp: original.mp, killed_by: null })));
     if (copyError) throw copyError;
     await loadAll();
-  }, [user, activeWorldId]);
+  }, [user, activeWorldId, monsters, rollGear]);
 
   const removeFromBattle = useCallback(async (battleId: string) => {
     const { error } = await supabase.from('battle_monsters').delete().eq('battle_id', battleId).eq('world_id', activeWorldId ?? '');

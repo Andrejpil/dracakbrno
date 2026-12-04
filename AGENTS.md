@@ -9,3 +9,4 @@
 - Pricing availability uses world-scoped settlement type codes (null means all, an empty array means none) on each product; client and server use the same rule so price previews and exports agree.
 - Products have database-assigned, unique per-world numeric IDs; simplified imports match those IDs and preserve internal codes and other metadata to prevent duplicate products after renaming.
 - Pricing XLSX uses one visible Czech product sheet and a hidden dropdown source of settlement type combinations; no macros are required for selecting multiple types.
+- Beast weapons/armor are price_items with item_kind; battle_monsters store a snapshot of the rolled gear so later price edits never change a running fight.
