@@ -23,9 +23,11 @@ export interface PriceLocation {
 }
 
 export interface PriceItem {
-  item_kind?: 'melee' | 'ranged' | 'armor' | null;
+  item_kind?: 'melee' | 'ranged' | 'armor' | 'shield' | null;
   weapon_strength?: number;
   weapon_damage?: number;
+  weapon_defense?: number;
+  weapon_handedness?: 'one_hand' | 'two_hand';
   armor_defense?: number;
   product_id: number;
   availability_type_codes: string[] | null;

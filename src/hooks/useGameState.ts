@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useWorld } from '@/contexts/WorldContext';
-import { pickWeapon, type Gear } from '@/lib/battle';
+import { pickGear, pickWeapon, type Gear } from '@/lib/battle';
 
 import {
   Hero, Monster, BattleMonster, XPRecord, Race,
@@ -46,7 +46,7 @@ export function useGameState() {
             str: b.str, con: b.con, dex: b.dex, int: b.int, cha: b.cha,
             hp: b.hp, mp: b.mp, attack: b.attack, defense: b.defense,
             xp_reward: b.xp_reward, special: b.special,
-            currentHP: b.current_hp, currentMP: b.current_mp, killedBy: b.killed_by, combatMode: b.combat_mode ?? 'melee', weaponName: b.weapon_name ?? '', weaponStrength: b.weapon_strength ?? 0, weaponDamage: b.weapon_damage ?? 0, armorName: b.armor_name ?? '', armorDefense: b.armor_defense ?? 0,
+            currentHP: b.current_hp, currentMP: b.current_mp, killedBy: b.killed_by, combatMode: b.combat_mode ?? 'melee', weaponName: b.weapon_name ?? '', weaponStrength: b.weapon_strength ?? 0, weaponDamage: b.weapon_damage ?? 0, weaponDefense: b.weapon_defense ?? 0, weaponTwoHanded: b.weapon_two_handed ?? false, armorName: b.armor_name ?? '', armorDefense: b.armor_defense ?? 0, shieldName: b.shield_name ?? '', shieldDefense: b.shield_defense ?? 0,
             is_unique: b.is_unique ?? false, level: b.level ?? 1, image_url: b.image_url ?? '',
           }]);
         } else if (payload.eventType === 'UPDATE') {
@@ -105,7 +105,7 @@ export function useGameState() {
       int_min: m.int_min ?? m.int, int_max: m.int_max ?? m.int,
       cha_min: m.cha_min ?? m.cha, cha_max: m.cha_max ?? m.cha,
       hp_multiplier: m.hp_multiplier ?? 1.0,
-      weapon_item_ids: m.weapon_item_ids ?? [], armor_item_id: m.armor_item_id ?? null,
+      weapon_chances: m.weapon_chances ?? {}, armor_chances: m.armor_chances ?? {}, shield_chances: m.shield_chances ?? {},
       unarmed_strength: m.unarmed_strength ?? 0, unarmed_damage: m.unarmed_damage ?? 0,
     })));
 
@@ -114,7 +114,7 @@ export function useGameState() {
       str: b.str, con: b.con, dex: b.dex, int: b.int, cha: b.cha,
       hp: b.hp, mp: b.mp, attack: b.attack, defense: b.defense,
       xp_reward: b.xp_reward, special: b.special,
-      currentHP: b.current_hp, currentMP: b.current_mp, killedBy: b.killed_by, combatMode: b.combat_mode ?? 'melee', weaponName: b.weapon_name ?? '', weaponStrength: b.weapon_strength ?? 0, weaponDamage: b.weapon_damage ?? 0, armorName: b.armor_name ?? '', armorDefense: b.armor_defense ?? 0,
+      currentHP: b.current_hp, currentMP: b.current_mp, killedBy: b.killed_by, combatMode: b.combat_mode ?? 'melee', weaponName: b.weapon_name ?? '', weaponStrength: b.weapon_strength ?? 0, weaponDamage: b.weapon_damage ?? 0, weaponDefense: b.weapon_defense ?? 0, weaponTwoHanded: b.weapon_two_handed ?? false, armorName: b.armor_name ?? '', armorDefense: b.armor_defense ?? 0, shieldName: b.shield_name ?? '', shieldDefense: b.shield_defense ?? 0,
       is_unique: b.is_unique ?? false, level: b.level ?? 1, image_url: (b as any).image_url ?? '',
     })));
 
@@ -213,7 +213,7 @@ export function useGameState() {
       int_min: (row as any).int_min ?? row.int, int_max: (row as any).int_max ?? row.int,
       cha_min: (row as any).cha_min ?? row.cha, cha_max: (row as any).cha_max ?? row.cha,
       hp_multiplier: (row as any).hp_multiplier ?? 1.0,
-      weapon_item_ids: (row as any).weapon_item_ids ?? [], armor_item_id: (row as any).armor_item_id ?? null,
+      weapon_chances: (row as any).weapon_chances ?? {}, armor_chances: (row as any).armor_chances ?? {}, shield_chances: (row as any).shield_chances ?? {},
       unarmed_strength: (row as any).unarmed_strength ?? 0, unarmed_damage: (row as any).unarmed_damage ?? 0,
     }]);
   }, [user, activeWorldId]);
@@ -228,15 +228,23 @@ export function useGameState() {
     setMonsters(prev => prev.filter(m => m.id !== id));
   }, [activeWorldId]);
 
-  // Rolls a weapon for one battle instance from the beast's allowed list (each instance rolls its own).
-  const rollGear = useCallback(async (m: Pick<Monster, 'weapon_item_ids' | 'armor_item_id' | 'unarmed_strength' | 'unarmed_damage'>) => {
-    const ids = [...(m.weapon_item_ids ?? []), ...(m.armor_item_id ? [m.armor_item_id] : [])];
-    const { data } = ids.length ? await supabase.from('price_items').select('id,name,item_kind,weapon_strength,weapon_damage,armor_defense').in('id', ids) : { data: [] as any[] };
+  // Loads gear once, then rolls an independent weapon, armor and shield for each battle instance.
+  const rollGear = useCallback(async (m: Pick<Monster, 'weapon_chances' | 'armor_chances' | 'shield_chances' | 'unarmed_strength' | 'unarmed_damage'>) => {
+    const weaponChances = m.weapon_chances ?? {};
+    const armorChances = m.armor_chances ?? {};
+    const shieldChances = m.shield_chances ?? {};
+    const ids = [...new Set([...Object.keys(weaponChances), ...Object.keys(armorChances), ...Object.keys(shieldChances)])];
+    const { data, error } = ids.length
+      ? await supabase.from('price_items').select('id,name,item_kind,weapon_strength,weapon_damage,weapon_defense,weapon_handedness,armor_defense').in('id', ids)
+      : { data: [] as any[], error: null };
+    if (error) throw error;
     const gear = (data ?? []) as Gear[];
     return () => {
-      const w = pickWeapon(m.weapon_item_ids ?? [], gear, { strength: 0, damage: 0 });
-      const a = gear.find(g => g.id === m.armor_item_id && g.item_kind === 'armor');
-      return { weapon_name: w.name, weapon_strength: w.strength, weapon_damage: w.damage, combat_mode: w.ranged ? 'ranged' : 'melee', armor_name: a?.name ?? '', armor_defense: a?.armor_defense ?? 0 };
+      const w = pickWeapon(weaponChances, gear, { strength: m.unarmed_strength ?? 0, damage: m.unarmed_damage ?? 0 });
+      const a = pickGear(armorChances, gear, 'armor');
+      const rolledShield = pickGear(shieldChances, gear, 'shield');
+      const shield = !w.ranged && !w.twoHanded ? rolledShield : null;
+      return { weapon_name: w.name, weapon_strength: w.strength, weapon_damage: w.damage, weapon_defense: w.defense, weapon_two_handed: w.twoHanded, combat_mode: w.ranged ? 'ranged' : 'melee', armor_name: a?.name ?? '', armor_defense: a?.armor_defense ?? 0, shield_name: shield?.name ?? '', shield_defense: shield?.armor_defense ?? 0 };
     };
   }, []);
 
@@ -271,7 +279,7 @@ export function useGameState() {
         xp_reward: row.xp_reward, special: row.special,
         currentHP: row.current_hp, currentMP: row.current_mp,
         is_unique: m.is_unique, level: (row as any).level ?? level, image_url: m.image_url,
-        combatMode: gear.combat_mode as 'melee' | 'ranged', weaponName: gear.weapon_name, weaponStrength: gear.weapon_strength, weaponDamage: gear.weapon_damage, armorName: gear.armor_name, armorDefense: gear.armor_defense,
+        combatMode: gear.combat_mode as 'melee' | 'ranged', weaponName: gear.weapon_name, weaponStrength: gear.weapon_strength, weaponDamage: gear.weapon_damage, weaponDefense: gear.weapon_defense, weaponTwoHanded: gear.weapon_two_handed, armorName: gear.armor_name, armorDefense: gear.armor_defense, shieldName: gear.shield_name, shieldDefense: gear.shield_defense,
       };
       setBattleMonsters(prev => prev.some(m => m.id === bm.id) ? prev : [...prev, bm]);
       // Initiative entry is created automatically by DB trigger.
@@ -310,7 +318,7 @@ export function useGameState() {
     if (error) throw error;
     const { id: ignoredId, created_at: ignoredDate, ...values } = original;
     const source = monsters.find(x => x.id === original.monster_id);
-    const roll = source && ((source.weapon_item_ids ?? []).length || source.armor_item_id) ? await rollGear(source) : null;
+    const roll = source && [source.weapon_chances, source.armor_chances, source.shield_chances].some(chances => Object.values(chances ?? {}).some(value => value > 0)) ? await rollGear(source) : null;
     const { error: copyError } = await supabase.from('battle_monsters').insert(Array.from({ length: count }, () => ({ ...values, ...(roll ? roll() : {}), user_id: user.id, battle_id: crypto.randomUUID(), current_hp: original.hp, current_mp: original.mp, killed_by: null })));
     if (copyError) throw copyError;
     await loadAll();

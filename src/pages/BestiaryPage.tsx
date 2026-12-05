@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useWorld } from '@/contexts/WorldContext';
-import type { Gear } from '@/lib/battle';
+import { type Gear, type GearChances } from '@/lib/battle';
+import GearChanceEditor from '@/components/bestiary/GearChanceEditor';
 import { useGame } from '@/contexts/GameContext';
 import { Monster, getAttributeBonus, formatBonus, calculateHP } from '@/lib/gameData';
 import BonusBadge from '@/components/BonusBadge';
@@ -21,7 +22,7 @@ const defaultMonster = {
   str_min: 0, str_max: 0, con_min: 0, con_max: 0, dex_min: 0, dex_max: 0, int_min: 0, int_max: 0, cha_min: 0, cha_max: 0,
   mp: 0, attack: 0, defense: 0, xp_reward: 0, special: '', is_unique: false, image_url: '',
   hp_multiplier: 1.0,
-  weapon_item_ids: [] as string[], armor_item_id: null as string | null, unarmed_strength: 0, unarmed_damage: 0,
+  weapon_chances: {} as GearChances, armor_chances: {} as GearChances, shield_chances: {} as GearChances, unarmed_strength: 0, unarmed_damage: 0,
 };
 
 const ATTR_FIELDS: Array<['SÍL'|'ODO'|'OBR'|'INT'|'CHA','str'|'con'|'dex'|'int'|'cha']> = [
@@ -40,8 +41,10 @@ export default function BestiaryPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const { activeWorldId } = useWorld();
   const [gear, setGear] = useState<Gear[]>([]);
-  useEffect(() => { if (!open || !activeWorldId) return; void supabase.from('price_items').select('id,name,item_kind,weapon_strength,weapon_damage,armor_defense').eq('world_id', activeWorldId).not('item_kind', 'is', null).order('name').then(({ data }) => setGear((data ?? []) as Gear[])); }, [open, activeWorldId]);
-  const weapons = gear.filter(g => g.item_kind !== 'armor'); const armors = gear.filter(g => g.item_kind === 'armor');
+  useEffect(() => { if (!open || !activeWorldId) return; void supabase.from('price_items').select('id,name,item_kind,weapon_strength,weapon_damage,weapon_defense,weapon_handedness,armor_defense').eq('world_id', activeWorldId).not('item_kind', 'is', null).order('name').then(({ data }) => setGear((data ?? []) as Gear[])); }, [open, activeWorldId]);
+  const weapons = gear.filter(g => g.item_kind === 'melee' || g.item_kind === 'ranged');
+  const armors = gear.filter(g => g.item_kind === 'armor');
+  const shields = gear.filter(g => g.item_kind === 'shield');
 
   const openNew = () => { setEditId(null); setForm(defaultMonster); setOpen(true); };
   const openEdit = (m: Monster) => {
@@ -57,7 +60,8 @@ export default function BestiaryPage() {
       mp: m.mp, attack: m.attack, defense: m.defense, xp_reward: m.xp_reward,
       special: m.special, is_unique: m.is_unique, image_url: m.image_url,
       hp_multiplier: m.hp_multiplier ?? 1.0,
-      weapon_item_ids: m.weapon_item_ids ?? [], armor_item_id: m.armor_item_id ?? null, unarmed_strength: 0, unarmed_damage: 0,
+      weapon_chances: m.weapon_chances ?? {}, armor_chances: m.armor_chances ?? {}, shield_chances: m.shield_chances ?? {},
+      unarmed_strength: m.unarmed_strength ?? 0, unarmed_damage: m.unarmed_damage ?? 0,
     });
     setOpen(true);
   };
@@ -78,6 +82,10 @@ export default function BestiaryPage() {
 
   const handleSave = () => {
     if (!form.name) return;
+    if ([form.weapon_chances, form.armor_chances, form.shield_chances].some(chances => {
+      const values = Object.values(chances);
+      return values.some(value => !Number.isFinite(value) || value < 0 || value > 100) || values.reduce((sum, value) => sum + value, 0) > 100.0001;
+    })) return;
     // Sync single value = midpoint of min/max for backwards compat
     const data: any = {
       ...form,
@@ -246,13 +254,16 @@ export default function BestiaryPage() {
               </div>
             </div>
 
-            <div className="p-2 rounded-md border border-border bg-muted/20 space-y-2">
-              <p className="text-sm font-bold text-muted-foreground">Inventář (z Ceníku)</p>
-              <p className="text-xs text-muted-foreground">Při přidání do boje si každá bestie vylosuje jednu zaškrtnutou zbraň. Bez zbraní bojuje beze zbraně jen s bonusem za sílu.</p>
-              {weapons.length === 0 && <p className="text-xs text-muted-foreground">V Ceníku zatím nejsou žádné zbraně. Nastav u produktu „Výbava pro bestie“.</p>}
-              <div className="max-h-40 overflow-y-auto space-y-1">{weapons.map(w => <label key={w.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.weapon_item_ids.includes(w.id)} onChange={e => setForm(f => ({ ...f, weapon_item_ids: e.target.checked ? [...f.weapon_item_ids, w.id] : f.weapon_item_ids.filter(x => x !== w.id) }))}/>{w.name} <span className="text-xs text-muted-foreground">{w.item_kind === 'ranged' ? 'střelecká' : 'na blízko'} · {formatBonus(w.weapon_strength)} ({formatBonus(w.weapon_damage)})</span></label>)}</div>
-              <p className="text-xs text-muted-foreground">Beze zbraně: útok = jen bonus za sílu (rozsah SÍL nahoře), zranění +0.</p>
-              <label className="text-xs block">Zbroj<select aria-label="Zbroj" className="mt-1 h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={form.armor_item_id ?? ''} onChange={e => setForm(f => ({ ...f, armor_item_id: e.target.value || null }))}><option value="">Bez zbroje</option>{armors.map(a => <option key={a.id} value={a.id}>{a.name} ({formatBonus(a.armor_defense)})</option>)}</select></label>
+            <div className="p-2 rounded-md border border-border bg-muted/20 space-y-3">
+              <div><p className="text-sm font-bold text-muted-foreground">Inventář (z Ceníku)</p><p className="text-xs text-muted-foreground">Každá kopie si vylosuje vlastní výbavu. Tři nezávislé lišty mají každá 100 %; nepřidělený zbytek znamená bez výbavy.</p></div>
+              <GearChanceEditor title="Zbraně" emptyLabel="Beze zbraně" items={weapons} chances={form.weapon_chances} onChange={weapon_chances => setForm(f => ({ ...f, weapon_chances }))} />
+              <div className="grid grid-cols-2 gap-2 rounded-md border border-border p-2">
+                <label className="text-xs">Síla beze zbraně<Input aria-label="Síla beze zbraně" type="number" step={1} value={form.unarmed_strength} onChange={e => setNum('unarmed_strength', e.target.value)} /></label>
+                <label className="text-xs">Zranění beze zbraně<Input aria-label="Zranění beze zbraně" type="number" step={1} value={form.unarmed_damage} onChange={e => setNum('unarmed_damage', e.target.value)} /></label>
+              </div>
+              <GearChanceEditor title="Zbroje" emptyLabel="Bez zbroje" items={armors} chances={form.armor_chances} onChange={armor_chances => setForm(f => ({ ...f, armor_chances }))} />
+              <GearChanceEditor title="Štíty" emptyLabel="Bez štítu" items={shields} chances={form.shield_chances} onChange={shield_chances => setForm(f => ({ ...f, shield_chances }))} />
+              <p className="text-xs text-muted-foreground">Štít se použije jen s jednoruční zbraní na blízko nebo beze zbraně. Obouruční a střelecké zbraně štít vylučují.</p>
             </div>
             <Input placeholder="Speciální schopnosti" value={form.special} onChange={e => setForm(f => ({ ...f, special: e.target.value }))} />
             <Button onClick={handleSave} className="w-full">{editId ? 'Uložit změny' : 'Přidat bestii'}</Button>

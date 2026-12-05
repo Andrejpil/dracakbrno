@@ -88,12 +88,16 @@ export type Database = {
           monster_id: string | null
           mp: number
           name: string
+          shield_defense: number
+          shield_name: string
           special: string
           str: number
           user_id: string
           weapon_damage: number
+          weapon_defense: number
           weapon_name: string
           weapon_strength: number
+          weapon_two_handed: boolean
           world_id: string
           xp_reward: number
         }
@@ -120,12 +124,16 @@ export type Database = {
           monster_id?: string | null
           mp?: number
           name: string
+          shield_defense?: number
+          shield_name?: string
           special?: string
           str?: number
           user_id: string
           weapon_damage?: number
+          weapon_defense?: number
           weapon_name?: string
           weapon_strength?: number
+          weapon_two_handed?: boolean
           world_id?: string
           xp_reward?: number
         }
@@ -151,12 +159,16 @@ export type Database = {
           monster_id?: string | null
           mp?: number
           name?: string
+          shield_defense?: number
+          shield_name?: string
           special?: string
           str?: number
           user_id?: string
           weapon_damage?: number
+          weapon_defense?: number
           weapon_name?: string
           weapon_strength?: number
+          weapon_two_handed?: boolean
           world_id?: string
           xp_reward?: number
         }
@@ -903,6 +915,7 @@ export type Database = {
       }
       monsters: {
         Row: {
+          armor_chances: NonNullable<Json>
           armor_item_id: string | null
           attack: number
           cha: number
@@ -926,6 +939,7 @@ export type Database = {
           is_unique: boolean
           mp: number
           name: string
+          shield_chances: NonNullable<Json>
           special: string
           str: number
           str_max: number
@@ -933,12 +947,14 @@ export type Database = {
           unarmed_damage: number
           unarmed_strength: number
           user_id: string
+          weapon_chances: NonNullable<Json>
           weapon_item_ids: string[]
           world_id: string
           xp_reward: number
         }
         ComputedFields: never
         Insert: {
+          armor_chances?: NonNullable<Json>
           armor_item_id?: string | null
           attack?: number
           cha?: number
@@ -962,6 +978,7 @@ export type Database = {
           is_unique?: boolean
           mp?: number
           name: string
+          shield_chances?: NonNullable<Json>
           special?: string
           str?: number
           str_max?: number
@@ -969,11 +986,13 @@ export type Database = {
           unarmed_damage?: number
           unarmed_strength?: number
           user_id: string
+          weapon_chances?: NonNullable<Json>
           weapon_item_ids?: string[]
           world_id?: string
           xp_reward?: number
         }
         Update: {
+          armor_chances?: NonNullable<Json>
           armor_item_id?: string | null
           attack?: number
           cha?: number
@@ -997,6 +1016,7 @@ export type Database = {
           is_unique?: boolean
           mp?: number
           name?: string
+          shield_chances?: NonNullable<Json>
           special?: string
           str?: number
           str_max?: number
@@ -1004,6 +1024,7 @@ export type Database = {
           unarmed_damage?: number
           unarmed_strength?: number
           user_id?: string
+          weapon_chances?: NonNullable<Json>
           weapon_item_ids?: string[]
           world_id?: string
           xp_reward?: number
@@ -1376,6 +1397,8 @@ export type Database = {
           unit: string | null
           updated_at: string
           weapon_damage: number
+          weapon_defense: number
+          weapon_handedness: string
           weapon_strength: number
           world_id: string
         }
@@ -1398,6 +1421,8 @@ export type Database = {
           unit?: string | null
           updated_at?: string
           weapon_damage?: number
+          weapon_defense?: number
+          weapon_handedness?: string
           weapon_strength?: number
           world_id: string
         }
@@ -1419,6 +1444,8 @@ export type Database = {
           unit?: string | null
           updated_at?: string
           weapon_damage?: number
+          weapon_defense?: number
+          weapon_handedness?: string
           weapon_strength?: number
           world_id?: string
         }

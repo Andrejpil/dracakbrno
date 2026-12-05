@@ -91,8 +91,9 @@ export interface Monster {
   is_unique: boolean;
   image_url: string;
   hp_multiplier?: number;
-  weapon_item_ids?: string[];
-  armor_item_id?: string | null;
+  weapon_chances?: Record<string, number>;
+  armor_chances?: Record<string, number>;
+  shield_chances?: Record<string, number>;
   unarmed_strength?: number;
   unarmed_damage?: number;
 }
@@ -127,8 +128,12 @@ export interface BattleMonster extends Monster {
   weaponName?: string;
   weaponStrength?: number;
   weaponDamage?: number;
+  weaponDefense?: number;
+  weaponTwoHanded?: boolean;
   armorName?: string;
   armorDefense?: number;
+  shieldName?: string;
+  shieldDefense?: number;
 }
 
 export type CombatMode = 'melee' | 'ranged';
