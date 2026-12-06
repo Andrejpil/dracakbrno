@@ -23,7 +23,7 @@ export default function CombatCalculator({ zco, dead, busy, heroes, attacker, se
     if (!r.damage || busy) return;
     if (await apply(r.damage)) { setRolls([]); setQuick(''); setRoll(''); setBonus(''); }
   };
-  return <div className="border-t pt-4 space-y-4">
+  return <div className="space-y-3">
     <h4 className="font-semibold">Bojová kalkulačka</h4>
     <div>
       <p className="text-sm mb-2">Útočník</p>
