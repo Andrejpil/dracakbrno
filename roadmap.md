@@ -7,7 +7,7 @@
 ## Deset úkolů — postupně, každý otestovat a oznámit dokončení
 - [x] 1. Boj na blízko / dálku u bestií podle síly / obratnosti.
 - [x] 1.2 Inventář bestií: seznam zbraní (síla, zranění, na blízko/střelecká) a zbrojí (obrana), výběr ze seznamu s náhodnou zbraní, beze zbraně jen bonus SÍL/OBR bestie; útok = bonus SÍL/OBR + síla zbraně (zranění), obrana = bonus OBR + zbroj.
-- [ ] 1.3 Vážená výbava: obrana zbraní, jednoruční/obouruční zbraně, náhodná zbroj a štít; samostatných 100 % pro zbraň, zbroj a štít, zbytek bez výbavy; štít jen bez obouruční/střelecké zbraně.
+- [x] 1.3 Vážená výbava: obrana zbraní, jednoruční/obouruční zbraně, náhodná zbroj a štít; samostatných 100 % pro zbraň, zbroj a štít, zbytek bez výbavy; štít jen bez obouruční/střelecké zbraně.
 - [ ] 2. (odloženo) Obecné informace: složky, poznámky, hledání, potvrzované a vratné AI propojení.
 - [ ] 3. Zbraně a zbroje, výbava bestií a zobrazení vypočtených hodnot v boji.
 - [ ] 4. Volitelný bonus obratnosti k obraně.
