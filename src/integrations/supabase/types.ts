@@ -429,6 +429,206 @@ export type Database = {
           },
         ]
       }
+      info_folders: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+          world_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+          world_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+          world_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "info_folders_world_id_fkey"
+            columns: ["world_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      info_link_suggestions: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          note_id: string
+          reason: string
+          status: string
+          suggested_note_id: string
+          updated_at: string
+          world_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          note_id: string
+          reason?: string
+          status?: string
+          suggested_note_id: string
+          updated_at?: string
+          world_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          note_id?: string
+          reason?: string
+          status?: string
+          suggested_note_id?: string
+          updated_at?: string
+          world_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "info_link_suggestions_world_id_fkey"
+            columns: ["world_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "info_link_suggestions_world_id_note_id_fkey"
+            columns: ["world_id", "note_id"]
+            isOneToOne: false
+            referencedRelation: "info_notes"
+            referencedColumns: ["world_id", "id"]
+          },
+          {
+            foreignKeyName: "info_link_suggestions_world_id_suggested_note_id_fkey"
+            columns: ["world_id", "suggested_note_id"]
+            isOneToOne: false
+            referencedRelation: "info_notes"
+            referencedColumns: ["world_id", "id"]
+          },
+        ]
+      }
+      info_note_links: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          note_a_id: string
+          note_b_id: string
+          source: string
+          world_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          note_a_id: string
+          note_b_id: string
+          source?: string
+          world_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          note_a_id?: string
+          note_b_id?: string
+          source?: string
+          world_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "info_note_links_world_id_fkey"
+            columns: ["world_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "info_note_links_world_id_note_a_id_fkey"
+            columns: ["world_id", "note_a_id"]
+            isOneToOne: false
+            referencedRelation: "info_notes"
+            referencedColumns: ["world_id", "id"]
+          },
+          {
+            foreignKeyName: "info_note_links_world_id_note_b_id_fkey"
+            columns: ["world_id", "note_b_id"]
+            isOneToOne: false
+            referencedRelation: "info_notes"
+            referencedColumns: ["world_id", "id"]
+          },
+        ]
+      }
+      info_notes: {
+        Row: {
+          content: string
+          created_at: string
+          folder_id: string
+          id: string
+          title: string
+          updated_at: string
+          user_id: string
+          world_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content?: string
+          created_at?: string
+          folder_id: string
+          id?: string
+          title: string
+          updated_at?: string
+          user_id: string
+          world_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          folder_id?: string
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          world_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "info_notes_world_id_fkey"
+            columns: ["world_id"]
+            isOneToOne: false
+            referencedRelation: "worlds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "info_notes_world_id_folder_id_fkey"
+            columns: ["world_id", "folder_id"]
+            isOneToOne: false
+            referencedRelation: "info_folders"
+            referencedColumns: ["world_id", "id"]
+          },
+        ]
+      }
       initiative_entries: {
         Row: {
           battle_monster_id: string | null
@@ -2115,6 +2315,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      info_accept_link_suggestion: {
+        Args: { _suggestion_id: string }
+        Returns: string
+      }
+      info_dismiss_link_suggestion: {
+        Args: { _suggestion_id: string }
+        Returns: undefined
+      }
+      info_unlink_notes: { Args: { _link_id: string }; Returns: undefined }
       is_world_editor: {
         Args: { _user_id: string; _world_id: string }
         Returns: boolean
